@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Xe AGV chở kệ</title>
+<style>
+/* VOICE: kỹ sư trình bày cho người duyệt dự án; câu ngắn, số nào cũng có nguồn, chỗ chưa chắc ghi GIẢ ĐỊNH / CHƯA XÁC MINH.
+   IDEA: một chiếc xe thật (CAD xuất từ SolidWorks) kể cả câu chuyện: chui gầm kệ, nâng, chở, trả kệ, đi sạc.
+   PICTURE: sân khấu 3D dính một bên, bài viết cuộn bên kia; mỗi mục cuộn tới đổi cảnh, góc nhìn, tách cụm.
+   COLOUR: studio sáng xám lạnh, nhôm xám; một màu nhấn cam = chi tiết đang làm việc hoặc đang được chọn.
+   TYPE: chữ hệ thống, số tabular; tiếng Trung giản thể dùng font CJK của máy.
+   LAYOUT: 2 cột từ 1000 px (sân khấu 58 %), dưới đó 1 cột với sân khấu dính cao 44 % màn hình. */
+:root{--hh:52px;--bg:#f3f4f6;--panel:#ffffff;--ink:#1b1e23;--mut:#5b6370;--line:#dde1e6;--stage:#e8ebef;--floor:#d9dde3;
+ --acc:#e8590c;--acc-ink:#b8460a;--bar:#257de0;--good:#2b8a3e;--warn:#a86b00;
+ --q1:#0f4a96;--q2:#2370cd;--q3:#519ced;--q4:#84b9f3;--gd-bg:#fff3bf;--gd-ink:#6b5000;--cx-bg:#ffe3e3;--cx-ink:#a61e1e;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])){--bg:#141619;--panel:#1c1f23;--ink:#e9ecef;--mut:#9aa3ae;--line:#2f343b;--stage:#1e2227;--floor:#2a2f36;
+ --acc:#f76707;--acc-ink:#ff922b;--bar:#338ced;--good:#51cf66;--warn:#fcc419;--q1:#9dc8f7;--q2:#519ced;--q3:#257de0;--q4:#1757ac;--gd-bg:#3b3000;--gd-ink:#ffe066;--cx-bg:#3d1212;--cx-ink:#ffa8a8;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#141619;--panel:#1c1f23;--ink:#e9ecef;--mut:#9aa3ae;--line:#2f343b;--stage:#1e2227;--floor:#2a2f36;
+ --acc:#f76707;--acc-ink:#ff922b;--bar:#338ced;--good:#51cf66;--warn:#fcc419;--q1:#9dc8f7;--q2:#519ced;--q3:#257de0;--q4:#1757ac;--gd-bg:#3b3000;--gd-ink:#ffe066;--cx-bg:#3d1212;--cx-ink:#ffa8a8;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+[lang=zh]{font-family:"PingFang SC","Microsoft YaHei","Noto Sans CJK SC","Source Han Sans SC","Noto Sans SC",system-ui,sans-serif}
+.l-vi [lang=zh],.l-zh [lang=vi]{display:none!important}
+.l-both span[lang=zh]::before{content:" · ";color:var(--mut)}
+.l-both p[lang=zh],.l-both li[lang=zh],.l-both div[lang=zh]{color:var(--mut)}
+a{color:var(--bar)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.num,td,.tile b{font-variant-numeric:tabular-nums}
+/* thanh trên */
+.top{position:sticky;top:0;z-index:30;height:var(--hh);display:flex;align-items:center;gap:12px;padding:0 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+.brand{display:flex;gap:8px;align-items:baseline;white-space:nowrap;min-width:0}
+.brand b{font-size:16px}.brand span{color:var(--mut);font-size:13px}
+nav{display:flex;gap:2px;overflow-x:auto;flex:1;min-width:0;scrollbar-width:none}
+nav::-webkit-scrollbar{display:none}
+nav a{padding:6px 9px;border-radius:6px;color:var(--mut);text-decoration:none;font-size:13px;white-space:nowrap}
+nav a.on{color:var(--ink);background:var(--bg)}
+.l-both nav span[lang=zh]{display:none}
+.tools{display:flex;gap:8px;margin-left:auto;align-items:center}
+.btn{font-size:13px;padding:6px 11px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:7px;cursor:pointer;line-height:1.3;min-height:32px}
+.btn:hover{border-color:var(--mut)}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;background:var(--panel);flex-wrap:wrap}
+.seg button{border:0;border-right:1px solid var(--line);background:none;padding:6px 10px;font-size:13px;cursor:pointer;min-height:32px}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.l-both .seg span[lang=zh]::before,.l-both .btn span[lang=zh]::before{content:" / "}
+/* bố cục */
+.wrap{display:grid;grid-template-columns:minmax(0,1.38fr) minmax(0,1fr)}
+.stage{position:sticky;top:var(--hh);height:calc(100vh - var(--hh));background:var(--stage);overflow:hidden;align-self:start}
+#cv{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#cv:active{cursor:grabbing}
+#lbls{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lb{position:absolute;transform:translate(-50%,calc(-100% - 10px));background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:2px 7px;font-size:12px;line-height:1.35;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.lb::after{content:"";position:absolute;left:50%;top:100%;width:1px;height:10px;background:var(--mut)}
+.lb.acc{border-color:var(--acc);color:var(--acc-ink);font-weight:600}
+.lb.sub{background:none;border:0;box-shadow:none;color:var(--mut);transform:translate(-50%,-50%)}
+.lb.sub::after{display:none}
+.lb.k{font-weight:600}.lb.k.full{border-color:var(--bar)}
+.hud{position:absolute;left:12px;top:12px;right:12px;display:flex;gap:8px;align-items:flex-start;flex-wrap:wrap;pointer-events:none}
+.chip{background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px 10px;font-size:12px;font-weight:600}
+.hud .st{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:3px 10px;font-size:12px;max-width:100%}
+.hud .st:empty{display:none}
+.pick{position:absolute;left:12px;bottom:12px;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 10px;font-size:12px;max-width:calc(100% - 24px)}
+.pick:empty{display:none}
+.hint{position:absolute;right:12px;bottom:12px;color:var(--mut);font-size:12px;pointer-events:none}
+.load{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:var(--stage);color:var(--mut);font-size:13px;text-align:center;padding:20px}
+.load .bar{width:min(260px,70%);height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.load .bar i{display:block;height:100%;width:0;background:var(--acc)}
+.load[hidden]{display:none}
+.story{padding:0 clamp(16px,3vw,40px) 60px;min-width:0}
+section{padding:52px 0 40px;min-height:82vh;border-bottom:1px solid var(--line);scroll-margin-top:var(--hh)}
+section:last-of-type{border-bottom:0;min-height:60vh}
+.kick{color:var(--mut);font-size:13px;letter-spacing:.02em;margin:0 0 6px}
+h1{font-size:clamp(24px,3vw,34px);line-height:1.25;margin:0 0 14px}
+h2{font-size:clamp(20px,2.2vw,25px);line-height:1.3;margin:0 0 12px}
+h3{font-size:15px;margin:22px 0 8px}
+p{margin:0 0 12px}
+.lead{font-size:16px}
+.mut{color:var(--mut)}
+.small{font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px;margin:16px 0}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:10px 12px;min-width:0}
+.tile b{display:block;font-size:20px;line-height:1.25}
+.tile small{display:block;color:var(--mut);font-size:12px;line-height:1.4}
+.tile.acc{border-color:var(--acc)}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:0 6px;border-radius:4px;line-height:18px;vertical-align:1px;white-space:nowrap}
+.tag.gd{background:var(--gd-bg);color:var(--gd-ink)}
+.tag.cx{background:var(--cx-bg);color:var(--cx-ink)}
+.tag.src{background:var(--bg);color:var(--mut);border:1px solid var(--line);font-weight:500}
+.l-both .tag span[lang=zh]::before{content:" / "}
+.steps{list-style:none;padding:0;margin:10px 0;counter-reset:s}
+.steps li{display:grid;grid-template-columns:26px 1fr auto;gap:8px;padding:5px 8px;border-radius:7px;font-size:14px;align-items:baseline}
+.steps li .k{color:var(--mut);font-size:12px;text-align:right}
+.steps li .t{color:var(--mut);font-size:12px;white-space:nowrap}
+.steps li.on{background:var(--panel);box-shadow:inset 3px 0 0 var(--acc)}
+.steps li.done{color:var(--mut)}
+ol.idea{padding-left:22px;margin:8px 0 14px}ol.idea li{margin:4px 0}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.ctl label{font-size:13px;color:var(--mut)}
+input[type=range]{accent-color:var(--acc);width:180px;max-width:100%}
+.list{display:grid;gap:4px;margin:10px 0}
+.item{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;text-align:left;width:100%;padding:8px 10px;border:1px solid var(--line);background:var(--panel);border-radius:8px;cursor:pointer;font-size:14px;line-height:1.4}
+.item:hover{border-color:var(--mut)}
+.item[aria-pressed=true]{border-color:var(--acc);box-shadow:inset 3px 0 0 var(--acc)}
+.item small{display:block;color:var(--mut);font-size:12px}
+.item .n{color:var(--mut);font-size:12px;white-space:nowrap}
+table{border-collapse:collapse;width:100%;font-size:13px;margin:10px 0}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mut);font-weight:600;font-size:12px}
+tr.cur td{background:var(--panel);font-weight:600}
+td.best{color:var(--bar);font-weight:700}
+.tbl{overflow-x:auto}
+/* tiến độ */
+.ms{list-style:none;padding:0;margin:12px 0;border-left:2px solid var(--line)}
+.ms li{position:relative;padding:4px 0 14px 18px}
+.ms li::before{content:"";position:absolute;left:-7px;top:9px;width:12px;height:12px;border-radius:50%;background:var(--panel);border:2px solid var(--line)}
+.ms li.ok::before{background:var(--good);border-color:var(--good)}
+.ms li.doing::before{background:var(--panel);border-color:var(--warn);box-shadow:inset 0 0 0 3px var(--warn)}
+.ms .h{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.ms .id{font-weight:700}
+.ms .s{font-size:12px;font-weight:600;padding:0 7px;border-radius:999px;border:1px solid var(--line);color:var(--mut)}
+.ms li.ok .s{color:var(--good);border-color:var(--good)}
+.ms li.doing .s{color:var(--warn);border-color:var(--warn)}
+.ms .d{font-size:13px;color:var(--mut);margin-top:2px}
+/* chi phí */
+.total{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin:12px 0}
+.total .big{font-size:26px;font-weight:700}
+.track{position:relative;height:14px;border-radius:4px;background:var(--bg);border:1px solid var(--line);margin:10px 0 6px;overflow:hidden}
+.track i{position:absolute;left:0;top:0;bottom:0;background:var(--bar);border-radius:0 4px 4px 0}
+.bars{display:grid;gap:3px;margin:10px 0}
+.brow{display:grid;grid-template-columns:minmax(120px,36%) 1fr auto;gap:10px;align-items:center;padding:5px 6px;border-radius:6px;cursor:pointer;border:1px solid transparent;background:none;text-align:left;font-size:13px;line-height:1.35}
+.brow:hover{background:var(--panel)}
+.brow[aria-pressed=true]{border-color:var(--acc);background:var(--panel)}
+.brow .bt{height:12px;position:relative}
+.brow .bt i{position:absolute;left:0;top:0;bottom:0;background:var(--bar);border-radius:0 4px 4px 0;min-width:2px}
+.brow[aria-pressed=true] .bt i{background:var(--acc)}
+.brow .v{text-align:right;white-space:nowrap}
+.brow .v small{display:block;color:var(--mut);font-size:11px}
+.stack{display:flex;height:16px;gap:2px;margin:10px 0 8px}
+.stack i{display:block;height:100%}
+.stack i:first-child{border-radius:4px 0 0 4px}.stack i:last-child{border-radius:0 4px 4px 0}
+.legend{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:4px 14px;font-size:13px}
+.legend div{display:flex;gap:7px;align-items:baseline}
+.legend .sw{width:10px;height:10px;border-radius:2px;flex:none;transform:translateY(1px)}
+.legend .v{margin-left:auto;font-variant-numeric:tabular-nums}
+/* hiệu quả */
+.calc{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin:12px 0}
+.fld{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 10px;display:grid;gap:4px;font-size:13px}
+.fld .lab{line-height:1.35}
+.fld .row{display:flex;gap:6px;align-items:center}
+.fld input{width:100%;min-width:0;font:inherit;font-size:15px;padding:5px 7px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums}
+.fld .u{color:var(--mut);font-size:12px;white-space:nowrap}
+.warnbox{border:1px solid var(--warn);border-radius:8px;padding:8px 10px;font-size:13px;margin:8px 0}
+.warnbox[hidden]{display:none}
+.chart{position:relative;margin:10px 0}
+.chart svg{display:block;width:100%;height:auto;overflow:visible}
+.chart .tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:12px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.15);transform:translate(-50%,-115%)}
+.chart .tip[hidden]{display:none}
+.src-list{font-size:13px;padding-left:18px}.src-list li{margin:5px 0}
+footer{color:var(--mut);font-size:12px;padding:20px 0}
+@media (max-width:999px){
+ .wrap{display:block}
+ .stage{height:44vh;z-index:10;border-bottom:1px solid var(--line)}
+ #cv{touch-action:pan-y}
+ section{min-height:0;padding:34px 0 26px;scroll-margin-top:calc(var(--hh) + 44vh)}
+ .hint{display:none}
+}
+@media (max-width:760px){nav,.brand span{display:none}.top{gap:8px;padding:0 10px}.tools{gap:6px}.btn,.seg button{padding:6px 8px}}
+@media (max-width:420px){.tiles{grid-template-columns:1fr 1fr}.brow{grid-template-columns:1fr auto}.brow .bt{grid-column:1/-1;grid-row:2}}
+</style>
+</head>
+<body class="l-vi">
+<header class="top">
+ <div class="brand"><b>AGV 825</b><span lang="vi">Xe tự hành chở kệ</span><span lang="zh">潜入顶升式AGV</span></div>
+ <nav id="nav" aria-label="Mục lục">
+  <a href="#muc-dich"><span lang="vi">Mục đích</span><span lang="zh">目的</span></a>
+  <a href="#y-tuong"><span lang="vi">Ý tưởng</span><span lang="zh">构想</span></a>
+  <a href="#cau-tao"><span lang="vi">Cấu tạo</span><span lang="zh">结构</span></a>
+  <a href="#thiet-bi"><span lang="vi">Thiết bị</span><span lang="zh">设备</span></a>
+  <a href="#mo-phong"><span lang="vi">Mô phỏng</span><span lang="zh">仿真</span></a>
+  <a href="#tien-do"><span lang="vi">Tiến độ</span><span lang="zh">进度</span></a>
+  <a href="#chi-phi"><span lang="vi">Chi phí</span><span lang="zh">成本</span></a>
+  <a href="#hieu-qua"><span lang="vi">Hiệu quả</span><span lang="zh">效益</span></a>
+ </nav>
+ <div class="tools">
+  <button class="btn" id="tour" aria-pressed="false"><span lang="vi">Tự trình bày</span><span lang="zh">自动演示</span></button>
+  <div class="seg" id="lang" role="group" aria-label="Ngôn ngữ / 语言">
+   <button data-l="vi" aria-pressed="true">VI</button><button data-l="zh" aria-pressed="false">中文</button><button data-l="both" aria-pressed="false">VI+中</button>
+  </div>
+ </div>
+</header>
+
+<div class="wrap">
+ <div class="stage" id="stage">
+  <canvas id="cv" aria-label="Mô hình 3D xe AGV / AGV三维模型"></canvas>
+  <div id="lbls"></div>
+  <div class="hud"><span class="chip" id="hud-beat"></span><span class="st" id="hud-st"></span></div>
+  <div class="pick" id="pick"></div>
+  <div class="hint"><span lang="vi">Kéo để xoay · lăn để phóng to · bấm vào chi tiết</span><span lang="zh">拖动旋转 · 滚轮缩放 · 点击零件</span></div>
+  <div class="load" id="load"><div class="bar"><i id="load-bar"></i></div><div id="load-t"><span lang="vi">Đang tải mô hình CAD…</span><span lang="zh">正在加载CAD模型…</span></div></div>
+ </div>
+
+ <main class="story" id="story">
+  <section id="tong-quan" data-beat="hero">
+   <p class="kick"><span lang="vi">Dự án AGV cấp vật liệu · cập nhật 06/12/2026</span><span lang="zh">物料配送AGV项目 · 更新于2026-12-06</span></p>
+   <h1><span lang="vi">Xe chui gầm kệ, nâng lên và tự chở thùng tới nơi nhận</span><span lang="zh">AGV钻入货架底部、顶起货架，自动把料箱送到接收点</span></h1>
+   <p class="lead" lang="vi">Trang này trình bày mục đích, ý tưởng, cấu tạo, tiến độ, chi phí và hiệu quả của chiếc xe đầu tiên. Mô hình bên cạnh là bản CAD thật xuất từ SolidWorks, đủ <b class="num" data-v="ninst"></b> chi tiết, không vẽ lại.</p>
+   <p class="lead" lang="zh">本页介绍第一台样车的目的、构想、结构、进度、成本和效益。旁边的模型直接由SolidWorks的CAD导出，共<b class="num" data-v="ninst"></b>个零件，未经重画。</p>
+   <div class="tiles">
+    <div class="tile"><b>825 × 450 mm</b><small><span lang="vi">Thân xe (dài × rộng)</span><span lang="zh">车身（长×宽）</span></small></div>
+    <div class="tile"><b>80 kg</b><small><span lang="vi">Tải hàng tối đa</span><span lang="zh">最大载货</span></small></div>
+    <div class="tile"><b>100 mm</b><small><span lang="vi">Hành trình nâng, mâm 338,1 → 438,1</span><span lang="zh">顶升行程，托盘338.1→438.1</span></small></div>
+    <div class="tile"><b><span lang="vi">8 giờ</span><span lang="zh">8小时</span></b><small><span lang="vi">Chạy mỗi lần sạc</span><span lang="zh">每次充电运行</span></small></div>
+    <div class="tile"><b><span lang="vi">85,0 kg</span><span lang="zh">85.0 kg</span></b><small><span lang="vi">Xe rỗng (tính từ CAD)</span><span lang="zh">空车重量（CAD计算）</span></small></div>
+    <div class="tile acc"><b class="num" data-v="x8"></b><small><span lang="vi">Thùng giao mỗi 8 giờ (mô phỏng, 3 kệ)</span><span lang="zh">每8小时送箱数（仿真，3个货架）</span></small></div>
+    <div class="tile"><b><span lang="vi">84,5 triệu đ</span><span lang="zh">8,449万越南盾</span></b><small><span lang="vi">Dự toán, trần 100 triệu</span><span lang="zh">预算，上限1亿</span></small></div>
+   </div>
+   <p class="small mut" lang="vi">Nguồn: muctieu.md (tải 80 kg), CLAUDE.md (thân 825 × 450, chốt 04/12), TIEN_DO.md (mâm, 8 giờ, 85,0 kg), BOM bản 69 (dự toán). Số thùng tính trực tiếp trên trang này bằng mô phỏng ở mục Mô phỏng.</p>
+   <p class="small mut" lang="zh">来源：muctieu.md（载货80 kg）、CLAUDE.md（车身825×450，12-04确定）、TIEN_DO.md（托盘、8小时、85.0 kg）、BOM第69版（预算）。箱数由本页“仿真”一节直接计算。</p>
+  </section>
+
+  <section id="muc-dich" data-beat="muc">
+   <h2><span lang="vi">Mục đích</span><span lang="zh">目的</span></h2>
+   <p lang="vi">Xây dựng và chế tạo <b>1 xe tự hành thử nghiệm</b> cấp vật liệu trong xưởng. Xe thay người đi lại giữa khu chờ và vị trí nhận: người giám sát chỉ đặt thùng lên kệ và xác nhận trên máy tính.</p>
+   <p lang="zh">建造<b>1台试验用自动导引车</b>，在车间内配送物料。车辆代替人员往返于等待区和接收点之间：管理员只需把料箱放上货架，并在电脑上确认。</p>
+   <h3><span lang="vi">Phạm vi đã chốt</span><span lang="zh">已确定的范围</span></h3>
+   <ul lang="vi">
+    <li>Mặt bằng tam giác 3 khu: khu chờ, vị trí nhận, trạm sạc; mỗi cặp cách nhau 50 m.</li>
+    <li>Khu chờ 3 kệ, tuyến gom chung (Q33-B). Kệ 1 tầng, đặt 1 thùng; thùng to 610 × 420 × 390 mm hoặc thùng nhỏ 490 × 390 × 230 mm.</li>
+    <li>Dẫn đường bằng mã QR dán sàn + camera, mạng WiFi của xưởng.</li>
+    <li>Ngân sách tối đa 100 triệu đồng (chủ dự án chốt 03/12/2026).</li>
+   </ul>
+   <ul lang="zh">
+    <li>三区三角形布局：等待区、接收点、充电站，两两相距50 m。</li>
+    <li>等待区3个货架，共用汇集线（Q33-B）。货架单层，放1个料箱；大箱610×420×390 mm，小箱490×390×230 mm。</li>
+    <li>地面二维码＋相机导航，使用车间WiFi网络。</li>
+    <li>预算上限1亿越南盾（项目负责人于2026-12-03确定）。</li>
+   </ul>
+   <p class="small mut"><span lang="vi">Cảnh bên: mặt bằng 3 khu, kệ và xe dựng từ CAD thật; trạm sạc và bàn nhận là khối minh họa.</span><span lang="zh">旁边场景：三区布局，货架和车辆来自真实CAD；充电站和接收台为示意方块。</span></p>
+  </section>
+
+  <section id="y-tuong" data-beat="y">
+   <h2><span lang="vi">Ý tưởng: một chu trình giao thùng</span><span lang="zh">构想：一次送箱循环</span></h2>
+   <ol class="idea" lang="vi">
+    <li>Người giám sát đặt thùng lên kệ ở khu chờ, báo trên máy tính "kệ A đã có thùng".</li>
+    <li>Xe chui vào gầm kệ, nâng cả kệ và thùng lên.</li>
+    <li>Xe chạy theo mã QR tới vị trí nhận và chờ tới khi có người lấy thùng.</li>
+    <li>Xe đưa kệ rỗng về chỗ cũ, hạ kệ, rồi nhận chuyến tiếp theo.</li>
+    <li>Gặp vật cản: xe dừng, còi kêu, hết vật cản thì đi tiếp. Pin thấp: giao xong mới về sạc.</li>
+   </ol>
+   <ol class="idea" lang="zh">
+    <li>管理员把料箱放在等待区的货架上，并在电脑上确认“货架A已有料箱”。</li>
+    <li>车辆钻入货架底部，把货架连同料箱一起顶起。</li>
+    <li>车辆沿二维码行驶到接收点，等待有人取走料箱。</li>
+    <li>车辆把空货架送回原位、放下，然后执行下一次任务。</li>
+    <li>遇到障碍：停车并鸣响，障碍消失后继续行驶。电量低：送完当前料箱后返回充电。</li>
+   </ol>
+   <h3 id="plan-h"></h3>
+   <ol class="steps" id="steps"></ol>
+   <p class="small mut"><span lang="vi">Cảnh bên chạy cùng máy trạng thái với mục Mô phỏng, tốc độ hiển thị nhanh gấp 8 lần.</span><span lang="zh">旁边场景与“仿真”一节使用同一个状态机，显示速度为8倍。</span></p>
+  </section>
+
+  <section id="cau-tao" data-beat="cau">
+   <h2><span lang="vi">Cấu tạo: 10 cụm lắp</span><span lang="zh">结构：10个子装配</span></h2>
+   <p lang="vi">Mỗi cụm là một file lắp riêng; bản tổng <b>XE_AGV_825</b> chèn khung và các cụm con. Kiểm ngày 06/12/2026: <b>753 chi tiết, 1761 ràng buộc, 0 lỗi, 0 va chạm</b>. Đường truyền lực: tải → mâm → cơ cấu nâng → tấm đáy → khung → bánh.</p>
+   <p lang="zh">每个子装配是独立的装配文件；总装<b>XE_AGV_825</b>插入框架和各子装配。2026-12-06检查：<b>753个零件、1761个配合、0错误、0干涉</b>。传力路径：载荷→托盘→顶升机构→底板→框架→车轮。</p>
+   <div class="ctl">
+    <label for="ex"><span lang="vi">Tách cụm</span><span lang="zh">爆炸程度</span></label>
+    <input type="range" id="ex" min="0" max="100" value="100">
+    <button class="btn" id="lift" aria-pressed="false"><span lang="vi">Nâng mâm</span><span lang="zh">顶升托盘</span></button>
+    <button class="btn" id="ghost" aria-pressed="false"><span lang="vi">Vỏ mờ</span><span lang="zh">外壳透明</span></button>
+   </div>
+   <p class="small mut" id="lift-read"></p>
+   <div class="list" id="grp-list"></div>
+   <p class="small mut"><span lang="vi">Bấm một cụm (ở danh sách hoặc trên mô hình) để tô màu nhấn; bấm lại để bỏ.</span><span lang="zh">点击子装配（列表或模型上）以高亮显示；再次点击取消。</span></p>
+  </section>
+
+  <section id="thiet-bi" data-beat="tb">
+   <h2><span lang="vi">Đủ thiết bị theo tiêu chí nghiệm thu</span><span lang="zh">满足验收标准的设备</span></h2>
+   <p lang="vi">Mỗi tiêu chí trong muctieu.md có thiết bị thật trên mô hình, có chỗ gá, lỗ khoét và vít. Bấm một dòng để xem vị trí trên xe.</p>
+   <p lang="zh">muctieu.md中的每项验收标准都在模型上有对应的实际设备，并有安装座、开孔和螺钉。点击一行查看其在车上的位置。</p>
+   <div class="list" id="dev-list"></div>
+   <p class="small mut" lang="vi">Còn phải đặt lên mô hình (đã có trong BOM): camera đọc mã QR Arducam OV9281 + đèn vòng chiếu sáng, cảm biến có thùng Omron E3Z-D61.</p>
+   <p class="small mut" lang="zh">尚待布置到模型上（已列入BOM）：读码相机Arducam OV9281＋环形补光灯、有箱传感器Omron E3Z-D61。</p>
+  </section>
+
+  <section id="mo-phong" data-beat="mp">
+   <h2><span lang="vi">Mô phỏng 3 khu</span><span lang="zh">三区仿真</span></h2>
+   <p lang="vi">Một máy trạng thái tính từng bước của xe: đi thẳng, quay tại chỗ, nâng, hạ, chờ. Bảng và số thùng trên cả trang đều lấy từ cùng hàm này.</p>
+   <p lang="zh">由一个状态机逐步计算车辆动作：直行、原地旋转、顶升、下降、等待。整页的表格和箱数都来自同一个函数。</p>
+   <div class="ctl">
+    <span class="mut small"><span lang="vi">Số kệ</span><span lang="zh">货架数</span></span>
+    <div class="seg" id="sim-n"></div>
+    <span class="mut small"><span lang="vi">Tuyến</span><span lang="zh">路线</span></span>
+    <div class="seg" id="sim-lay"><button data-v="A" aria-pressed="false"><span lang="vi">A: mỗi kệ một đường</span><span lang="zh">A：每架一条线</span></button><button data-v="B" aria-pressed="true"><span lang="vi">B: tuyến gom chung</span><span lang="zh">B：共用汇集线</span></button></div>
+   </div>
+   <div class="ctl">
+    <span class="mut small"><span lang="vi">Tốc độ hiển thị</span><span lang="zh">显示速度</span></span>
+    <div class="seg" id="sim-sc"></div>
+    <div class="seg" id="sim-cam"><button data-v="over" aria-pressed="true"><span lang="vi">Toàn cảnh</span><span lang="zh">全景</span></button><button data-v="follow" aria-pressed="false"><span lang="vi">Theo xe</span><span lang="zh">跟随</span></button></div>
+    <button class="btn" id="sim-run" aria-pressed="true"><span lang="vi">Đang chạy</span><span lang="zh">运行中</span></button>
+    <button class="btn" id="sim-reset"><span lang="vi">Chạy lại</span><span lang="zh">重新开始</span></button>
+   </div>
+   <div class="tiles">
+    <div class="tile acc"><b class="num" data-v="x8"></b><small><span lang="vi">Thùng / 8 giờ (cấu hình đang chọn)</span><span lang="zh">箱/8小时（当前配置）</span></small></div>
+    <div class="tile"><b class="num" id="f-cyc"></b><small><span lang="vi">Bình quân mỗi thùng</span><span lang="zh">平均每箱用时</span></small></div>
+    <div class="tile"><b class="num" id="f-qr"></b><small><span lang="vi">Mã QR dán sàn (cách 1 m)</span><span lang="zh">地面二维码（间距1 m）</span></small></div>
+    <div class="tile"><b class="num" id="f-done"></b><small><span lang="vi">Đã giao trong lần chạy này</span><span lang="zh">本次运行已送达</span></small></div>
+   </div>
+   <div class="tbl"><table>
+    <thead><tr><th><span lang="vi">Khu chờ</span><span lang="zh">等待区</span></th><th><span lang="vi">Thùng/8 giờ, A</span><span lang="zh">箱/8小时 A</span></th><th><span lang="vi">Thùng/8 giờ, B</span><span lang="zh">箱/8小时 B</span></th><th><span lang="vi">Mã QR A</span><span lang="zh">二维码 A</span></th><th><span lang="vi">Mã QR B</span><span lang="zh">二维码 B</span></th><th><span lang="vi">Bề rộng khu chờ</span><span lang="zh">等待区宽度</span></th></tr></thead>
+    <tbody id="cmp"></tbody>
+   </table></div>
+   <p id="cmp-say"></p>
+   <p class="small mut" lang="vi">Tốc độ chạy 1,14 m/s = bước đi của người (chủ dự án yêu cầu; nguồn PMC10884095). Nâng / hạ <b>14,3 s</b> = hành trình 100 mm ÷ 7 mm/s của xi lanh cnc24h đã chọn (TIEN_DO 05/12). <span class="tag gd"><span lang="vi">GIẢ ĐỊNH</span></span> chờ người lấy thùng 30 s, người đặt thùng 20 s, quay tại chỗ 45°/s, sạc 60 s (chỉ để minh họa), mã QR cách 1 m. Không tính tăng tốc, giảm tốc; số thật đo khi chạy thử (M6).</p>
+   <p class="small mut" lang="zh">行驶速度1.14 m/s，即人的步行速度（项目负责人要求；来源PMC10884095）。顶升/下降<b>14.3 s</b>＝行程100 mm÷所选cnc24h电动推杆7 mm/s（TIEN_DO 12-05）。<span class="tag gd"><span lang="zh">假设</span></span>等待取箱30 s、人员放箱20 s、原地旋转45°/s、充电60 s（仅示意）、二维码间距1 m。未计加减速；实际数值在试运行（M6）时测量。</p>
+   <p class="small" lang="vi"><b>SỬA SAI:</b> trang mô phỏng ngày 02/12 dùng thời gian nâng 4 s (GIẢ ĐỊNH, trước khi chọn xi lanh) nên ra 191 thùng / 8 giờ. Với xi lanh đã chọn, cùng bố trí 3 kệ tuyến B còn <b class="num" data-v="x8"></b> thùng.</p>
+   <p class="small" lang="zh"><b>更正：</b>12-02的仿真页使用4 s顶升时间（选定推杆前的假设），得出每8小时191箱。按已选推杆，同样的3货架B路线为<b class="num" data-v="x8"></b>箱。</p>
+  </section>
+
+  <section id="tien-do" data-beat="td">
+   <h2><span lang="vi">Tiến độ</span><span lang="zh">进度</span></h2>
+   <ul class="ms" id="ms"></ul>
+   <p class="small mut"><span lang="vi">Nguồn: bảng mốc trong TIEN_DO.md, ngày 06/12/2026.</span><span lang="zh">来源：TIEN_DO.md中的里程碑表，2026-12-06。</span></p>
+  </section>
+
+  <section id="chi-phi" data-beat="cp">
+   <h2><span lang="vi">Chi phí dự toán</span><span lang="zh">预算成本</span></h2>
+   <div class="total">
+    <div class="small mut"><span lang="vi">Tổng BOM xe (bản 69, 06/12/2026)</span><span lang="zh">整车BOM合计（第69版，2026-12-06）</span></div>
+    <div class="big num" id="c-total"></div>
+    <div class="track" role="img" id="c-track" aria-label="84,5 % trần ngân sách"><i id="c-fill"></i></div>
+    <div class="small"><span id="c-pct"></span></div>
+   </div>
+   <h3><span lang="vi">Theo nhóm (bấm để xem trên xe)</span><span lang="zh">按组（点击在车上查看）</span></h3>
+   <div class="bars" id="c-bars"></div>
+   <h3><span lang="vi">Độ chắc chắn của giá</span><span lang="zh">价格可靠程度</span></h3>
+   <div class="stack" id="c-stack" role="img"></div>
+   <div class="legend" id="c-leg"></div>
+   <p class="small mut" lang="vi">Trạng thái giá theo cột "Trạng thái" của BOM. <span class="tag cx">CHƯA XÁC MINH</span> 3 dòng chưa có giá nên chưa cộng vào tổng: xi lanh điện (cnc24h ghi "Liên hệ"), đèn vòng cho camera, mút EVA bumper. Phần còn lại tới trần phải đủ cho 3 dòng này.</p>
+   <p class="small mut" lang="zh">价格状态取自BOM的“状态”列。<span class="tag cx">未核实</span>3项尚无价格，未计入合计：电动推杆（cnc24h标注“联系询价”）、相机环形灯、防撞条EVA泡棉。距上限的余额需覆盖这3项。</p>
+  </section>
+
+  <section id="hieu-qua" data-beat="hq">
+   <h2><span lang="vi">Hiệu quả mang lại</span><span lang="zh">带来的效益</span></h2>
+   <ul lang="vi">
+    <li>Người không phải đi 2 × 50 m cho mỗi thùng; người giám sát chỉ đặt thùng và bấm xác nhận.</li>
+    <li>Kệ, thùng và tới 80 kg hàng do xe nâng và chở, người không phải bê đi xa.</li>
+    <li>Xe dừng và còi khi có vật cản: bumper 2 đầu với 4 công tắc, 2 cảm biến siêu âm, nút dừng khẩn cấp ở 2 đầu.</li>
+    <li>Mỗi chuyến được ghi trên phần mềm giám sát (M5, chưa làm): biết kệ nào có thùng, thùng nào đã giao.</li>
+   </ul>
+   <ul lang="zh">
+    <li>人员无需为每个料箱往返2×50 m；管理员只需放箱并点击确认。</li>
+    <li>货架、料箱及最多80 kg货物由车辆顶起运送，人员无需长距离搬运。</li>
+    <li>遇障停车并鸣响：两端防撞条及4个开关、2个超声波传感器、两端急停按钮。</li>
+    <li>每次运送记录在监控软件中（M5，尚未开始）：可知哪个货架有箱、哪个箱已送达。</li>
+   </ul>
+   <h3><span lang="vi">Ô tính hoàn vốn</span><span lang="zh">投资回收计算</span></h3>
+   <p class="small mut" lang="vi">So với cách 1 người tự mang thùng từ khu chờ tới vị trí nhận rồi quay lại. Ô vàng <span class="tag gd">GIẢ ĐỊNH</span> là số đề xuất để người xem thay bằng số của xưởng; ô có <span class="tag src">nguồn</span> lấy từ dự án.</p>
+   <p class="small mut" lang="zh">对比：由1名人员把料箱从等待区搬到接收点再返回。黄色<span class="tag gd">假设</span>为建议值，请用车间实际数据替换；标<span class="tag src">来源</span>的数值取自本项目。</p>
+   <div class="calc" id="calc"></div>
+   <div class="warnbox" id="cap-warn"></div>
+   <div class="tiles" id="calc-out"></div>
+   <div class="chart" id="pb"><svg id="pb-svg" viewBox="0 0 600 240" role="img" aria-label="Dòng tiền cộng dồn / 累计现金流"></svg><div class="tip" id="pb-tip" hidden></div></div>
+   <p class="small mut"><span lang="vi">Đường: tiền tiết kiệm ròng cộng dồn trừ vốn đầu tư, theo tháng. Cắt trục 0 = hoàn vốn.</span><span lang="zh">曲线：按月累计的净节省减去投资额。与0轴相交处即回收期。</span></p>
+  </section>
+
+ </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const B=document.body;
+const css=n=>getComputedStyle(B).getPropertyValue(n).trim();
+let X=null;   /* API cảnh 3D, có sau khi tải xong mô hình */
+
+/* ---------- ngôn ngữ ---------- */
+function setLang(l){
+  B.classList.remove("l-vi","l-zh","l-both");B.classList.add("l-"+l);
+  document.documentElement.lang=l==="zh"?"zh-CN":"vi";
+  $$("#lang button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.l===l)));
+  try{localStorage.setItem("agv825-lang",l);}catch(e){}
+}
+$$("#lang button").forEach(b=>b.addEventListener("click",()=>setLang(b.dataset.l)));
+try{const l=localStorage.getItem("agv825-lang");if(l==="vi"||l==="zh"||l==="both")setLang(l);}catch(e){}
+function bi(el,vi,zh){el.textContent="";const a=document.createElement("span");a.lang="vi";a.textContent=vi;const b=document.createElement("span");b.lang="zh";b.textContent=zh==null?vi:zh;el.append(a,b);return el;}
+function mk(tag,cls,vi,zh){const e=document.createElement(tag);if(cls)e.className=cls;if(vi!=null)bi(e,vi,zh);return e;}
+const fv=(x,d=0)=>Number(x).toLocaleString("vi-VN",{minimumFractionDigits:d,maximumFractionDigits:d});
+const fz=(x,d=0)=>Number(x).toLocaleString("zh-CN",{minimumFractionDigits:d,maximumFractionDigits:d});
+const money=(el,x)=>bi(el,fv(Math.round(x))+" đ",fz(Math.round(x))+" 越南盾");
+const dur=s=>s>=60?[`${Math.floor(s/60)} phút ${Math.round(s%60)} s`,`${Math.floor(s/60)}分${Math.round(s%60)}秒`]:[`${fv(s,s<10?1:0)} s`,`${fz(s,s<10?1:0)} s`];
+const ease=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+
+/*SIM*/
+/* ---- Mặt bằng (m). Toạ độ phẳng [x, z]; hướng h = 0 là chiều +x (tiến của xe). ---- */
+const NP=[50,0],SAC=[25,43.3013],XP=-1.8,XJ=3,RACK_W=0.634;
+const P={v:1.14,w:45*Math.PI/180,tLift:100/7,tWaitN:30,tLoad:20,tCharge:60,qr:1,n:3,pitch:1.5,lay:"B"};
+const dist=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
+const dir=(a,b)=>Math.atan2(b[1]-a[1],b[0]-a[0]);
+const angd=(a,b)=>((b-a)%(2*Math.PI)+3*Math.PI)%(2*Math.PI)-Math.PI;
+const slot=(i,c)=>{const z=-i*c.pitch;return{S:[XP,z],C:[0,z],J:[XJ,z]};};
+function segs(c){
+  const L=[];
+  for(let i=0;i<c.n;i++){const s=slot(i,c);if(c.lay==="A")L.push([s.S,s.C],[s.C,NP]);else L.push([s.S,s.J]);}
+  if(c.lay==="B"){if(c.n>1)L.push([slot(c.n-1,c).J,slot(0,c).J]);L.push([slot(0,c).J,NP]);}
+  if(c.n>1)L.push([slot(0,c).S,slot(c.n-1,c).S]);
+  L.push([slot(0,c).S,SAC]);
+  return L;
+}
+const qrCount=c=>segs(c).reduce((a,[p,q])=>a+Math.round(dist(p,q)/c.qr)+1,0);
+const yardW=c=>(c.n-1)*c.pitch+RACK_W;
+function reposition(a,b,c){
+  if(a===b)return[];
+  return[{k:"turn",to:b>a?-Math.PI/2:Math.PI/2,x:["Quay sang làn đỗ","转向停车道"]},
+    {k:"move",to:slot(b,c).S,x:[`Đi dọc làn đỗ tới sau K${b+1}`,`沿停车道驶到K${b+1}后方`]},
+    {k:"turn",to:0,slot:b,x:["Quay vào hướng kệ","转向货架"]}];
+}
+function delivery(st,i){
+  const c=st.cfg,s=slot(i,c),K="K"+(i+1),J0=slot(0,c).J,T=reposition(st.agv.slot,i,c);
+  T.push({k:"wait",f:st=>Math.max(0,st.racks[i].ready-st.t),x:[`Chờ người giám sát đặt thùng lên ${K}`,`等待管理员把料箱放到${K}上`]});
+  T.push({k:"move",to:s.C,x:[`Chui vào gầm ${K}`,`钻入${K}底部`]},{k:"lift",i,x:[`Nâng ${K} và thùng`,`顶起${K}和料箱`]});
+  if(c.lay==="A")T.push({k:"turn",to:dir(s.C,NP),x:["Xoay về hướng vị trí nhận","转向接收点"]},{k:"move",to:NP,x:["Chở thẳng tới vị trí nhận","直接运往接收点"]});
+  else{T.push({k:"move",to:s.J,x:["Chạy ra khỏi hàng kệ","驶出货架区"]});
+    if(i>0)T.push({k:"turn",to:Math.PI/2,x:["Quay 90° cùng kệ","带货架旋转90°"]},{k:"move",to:J0,x:["Chạy trên tuyến gom","沿汇集线行驶"]},{k:"turn",to:0,x:["Quay 90° vào tuyến chính","旋转90°进入主线"]});
+    T.push({k:"move",to:NP,x:["Chở tới vị trí nhận","运往接收点"]});}
+  T.push({k:"wait",f:()=>c.tWaitN,x:["Chờ người lấy thùng (cảm biến báo)","等待取箱（传感器检测）"]},{k:"binOff",i,x:["Thùng đã được lấy","料箱已取走"]});
+  if(c.lay==="A")T.push({k:"turn",to:dir(NP,s.C),x:["Quay 180° cùng kệ (Ø1,08 m)","带货架旋转180°（Ø1.08 m）"]},{k:"move",to:s.C,x:[`Đưa ${K} rỗng về chỗ cũ`,`把空${K}送回原位`]},{k:"turn",to:Math.PI,x:["Xoay thẳng hàng với làn","对准车道"]});
+  else{T.push({k:"turn",to:Math.PI,x:["Quay 180° cùng kệ (Ø1,08 m)","带货架旋转180°（Ø1.08 m）"]},{k:"move",to:J0,x:["Về nút giao","回到交汇点"]});
+    if(i>0)T.push({k:"turn",to:-Math.PI/2,x:["Quay 90° cùng kệ","带货架旋转90°"]},{k:"move",to:s.J,x:["Chạy trên tuyến gom","沿汇集线行驶"]},{k:"turn",to:Math.PI,x:["Quay 90° vào làn kệ","旋转90°进入货架道"]});
+    T.push({k:"move",to:s.C,x:[`Đưa ${K} rỗng về chỗ cũ`,`把空${K}送回原位`]});}
+  T.push({k:"lower",i,x:[`Hạ ${K}`,`放下${K}`]},{k:"move",to:s.S,x:["Đi xuyên qua gầm kệ ra phía sau","从货架下穿出到后方"]},{k:"turn",to:0,slot:i,x:["Quay 180° một mình (Ø1,08 m)","空车旋转180°（Ø1.08 m）"]});
+  return T;
+}
+function charge(st){
+  const c=st.cfg,s0=slot(0,c).S;
+  return[...reposition(st.agv.slot,0,c),{k:"turn",to:dir(s0,SAC),x:["Đủ 8 giờ: quay về hướng trạm sạc","满8小时：转向充电站"]},{k:"move",to:SAC,x:["Chạy tới trạm sạc","驶向充电站"]},
+    {k:"wait",f:()=>c.tCharge,charge:true,x:["Người giám sát cắm sạc (minh họa 60 s)","管理员插上充电器（示意60 s）"]},{k:"turn",to:dir(SAC,s0),x:["Quay về khu chờ","转回等待区"]},{k:"move",to:s0,x:["Về làn đỗ sau K1","回到K1后方停车道"]},{k:"turn",to:0,slot:0,x:["Sẵn sàng","就绪"]}];
+}
+function plan(st){
+  if(st.hours>=8){st.queue=charge(st);st.title=["Đi sạc","去充电"];}
+  else{let i=0;st.racks.forEach((r,j)=>{if(r.ready<st.racks[i].ready)i=j;});st.queue=delivery(st,i);st.title=[`Chuyến giao từ K${i+1}`,`从K${i+1}送货`];}
+  st.plan=st.queue.slice();st.pi=-1;st.onPlan&&st.onPlan(st);
+}
+function mkState(c){
+  return{cfg:c,t:0,hours:0,done:0,queue:[],cur:null,el:0,plan:[],pi:-1,title:["",""],
+    agv:{p:[...slot(0,c).S],h:0,slot:0,lift:0,carry:-1,off:0},
+    racks:Array.from({length:c.n},(_,i)=>({p:[...slot(i,c).C],yaw:0,ready:0}))};
+}
+function start(st,c){
+  const a=st.agv,cf=st.cfg;st.cur=c;st.el=0;st.pi++;c.from={p:[...a.p],h:a.h};
+  c.d=c.k==="move"?dist(a.p,c.to)/cf.v:c.k==="turn"?Math.abs(angd(a.h,c.to))/cf.w:(c.k==="lift"||c.k==="lower")?cf.tLift:c.k==="wait"?c.f(st):0;
+  if(c.k==="lift"){a.carry=c.i;a.off=st.racks[c.i].yaw-a.h;}
+  st.onStart&&st.onStart(st,c);
+}
+function apply(st,c,k){
+  const a=st.agv,f=c.from;
+  if(c.k==="move")a.p=[f.p[0]+(c.to[0]-f.p[0])*k,f.p[1]+(c.to[1]-f.p[1])*k];
+  if(c.k==="turn")a.h=f.h+angd(f.h,c.to)*k;
+  if(c.k==="lift")a.lift=k;
+  if(c.k==="lower")a.lift=1-k;
+  if(a.carry>=0){const r=st.racks[a.carry];r.p=[...a.p];r.yaw=a.h+a.off;}
+}
+function finish(st,c){
+  const a=st.agv;
+  if(c.k==="turn")a.h=c.to;
+  if(c.k==="lower"){st.racks[c.i].ready=st.t+st.cfg.tLoad;a.carry=-1;}
+  if(c.k==="binOff"){st.racks[c.i].ready=Infinity;st.done++;}
+  if(c.charge)st.hours=0;
+  if(c.slot!=null)a.slot=c.slot;
+}
+function advance(st,dt){
+  while(dt>1e-9){
+    if(!st.cur){if(!st.queue.length)plan(st);start(st,st.queue.shift());}
+    const c=st.cur,s=Math.min(dt,c.d-st.el);
+    st.el+=s;st.t+=s;st.hours+=s/3600;dt-=s;
+    apply(st,c,c.d?st.el/c.d:1);
+    if(st.el>=c.d-1e-9){finish(st,c);st.cur=null;}
+  }
+}
+const run8h=c=>{const st=mkState(c);advance(st,8*3600);return st.done;};
+/*SIMEND*/
+
+/* ---------- số từ mô phỏng ---------- */
+let X8=0;
+function renderStats(){
+  X8=run8h({...P});
+  $$("[data-v=x8]").forEach(e=>{e.textContent=fv(X8);});
+  const cyc=dur(8*3600/X8);bi($("#f-cyc"),cyc[0],cyc[1]);
+  $("#f-qr").textContent="≈ "+qrCount(P);
+  const rows=[];
+  for(let n=1;n<=6;n++)rows.push({n,a:run8h({...P,n,lay:"A"}),b:run8h({...P,n,lay:"B"}),qa:qrCount({...P,n,lay:"A"}),qb:qrCount({...P,n,lay:"B"}),w:yardW({...P,n})});
+  const tb=$("#cmp");tb.textContent="";
+  rows.forEach(r=>{const tr=document.createElement("tr");if(r.n===P.n)tr.className="cur";
+    const td=(v,c)=>{const e=document.createElement("td");if(c)e.className=c;if(Array.isArray(v))bi(e,v[0],v[1]);else e.textContent=v;tr.append(e);};
+    td([`${r.n} kệ`,`${r.n}个货架`]);td(fv(r.a),r.a>=r.b?"best":"");td(fv(r.b),r.b>=r.a?"best":"");td(fv(r.qa));td(fv(r.qb));td([fv(r.w,2)+" m",fz(r.w,2)+" m"]);tb.append(tr);});
+  const A=rows.map(r=>r.a),Bq=rows.map(r=>r.b);
+  bi($("#cmp-say"),
+    `Kiểu A: 1 kệ ${A[0]}, 2 kệ ${A[1]}, 6 kệ ${A[5]} thùng / 8 giờ. Kiểu B: ${Bq[0]}, ${Bq[1]} và ${Bq[5]}. Từ 1 lên 2 kệ, xe không còn phải chờ người đặt thùng. Từ 2 kệ trở lên số thùng gần như không tăng vì chỉ có 1 xe; kiểu B giảm dần vì kệ càng xa càng thêm quãng chạy và lần quay. Chủ dự án đã chọn 3 kệ, kiểu B (ít mã QR, gọn mặt bằng).`,
+    `A型：1个货架${A[0]}箱、2个${A[1]}箱、6个${A[5]}箱/8小时。B型：${Bq[0]}、${Bq[1]}和${Bq[5]}箱。货架从1个增至2个后，车辆不再等待人员放箱。2个以上时因只有1台车，箱数几乎不再增加；B型因货架越远行驶和旋转越多而逐渐减少。项目负责人已选定3个货架、B型（二维码少，场地紧凑）。`);
+  if(typeof updCalc==="function")updCalc();
+}
+
+/* ---------- dữ liệu trình bày ---------- */
+const GRP={
+ SA01_KHUNG_4040:["Khung nhôm 4040, tấm đáy, thiết bị mặt tủ","4040铝型材框架、底板、面板设备"],
+ SA02_NANG_825:["Cụm nâng: xi lanh điện, 4 trục dẫn, mâm","顶升机构：电动推杆、4根导柱、托盘"],
+ SA03_PIN_825:["Khay pin + pin LiFePO4 24 V 100 Ah","电池托架＋24 V 100 Ah磷酸铁锂电池"],
+ SA04_BANH_PHAI_825:["Bánh dẫn động phải + tay đòn lò xo","右驱动轮＋弹簧摆臂"],
+ SA04_BANH_TRAI_825:["Bánh dẫn động trái + tay đòn lò xo","左驱动轮＋弹簧摆臂"],
+ SA05_GOC_A_825:["Bánh tự lựa, nhóm A (2 góc)","万向轮A组（2个角）"],
+ SA05_GOC_B_825:["Bánh tự lựa, nhóm B (2 góc)","万向轮B组（2个角）"],
+ SA06_DIEN_825:["Kệ điện: driver, Raspberry Pi 5, rơ-le, CB","电气板：驱动器、树莓派5、继电器、断路器"],
+ SA07_VO_HONG_P_825:["Vỏ hông phải + quạt + anten","右侧板＋风扇＋天线"],
+ SA07_VO_HONG_T_825:["Vỏ hông trái + quạt + anten","左侧板＋风扇＋天线"],
+ SA08_NAP_825:["Nắp","顶盖"],
+ SA09_BUMPER_825:["Bumper 2 đầu, bản lề chốt đáy","两端防撞条，底部铰链"],
+ SA10_CONG_TAC_P_825:["Công tắc bumper D2VW, bộ P","防撞开关D2VW，P组"],
+ SA10_CONG_TAC_N_825:["Công tắc bumper D2VW, bộ N","防撞开关D2VW，N组"],
+ LIEN_KET:["Vít, con trượt nối cụm vào khung","子装配与框架的连接螺钉、滑块"]
+};
+const GRPS={SA01_KHUNG_4040:["Khung + tấm đáy","框架＋底板"],SA02_NANG_825:["Cụm nâng","顶升机构"],SA03_PIN_825:["Khay pin","电池托架"],SA04_BANH_PHAI_825:["Bánh phải","右驱动轮"],SA04_BANH_TRAI_825:["Bánh trái","左驱动轮"],
+ SA05_GOC_A_825:["Bánh tự lựa A","万向轮A"],SA05_GOC_B_825:["Bánh tự lựa B","万向轮B"],SA06_DIEN_825:["Kệ điện","电气板"],SA07_VO_HONG_P_825:["Vỏ hông phải","右侧板"],SA07_VO_HONG_T_825:["Vỏ hông trái","左侧板"],
+ SA08_NAP_825:["Nắp","顶盖"],SA09_BUMPER_825:["Bumper","防撞条"],SA10_CONG_TAC_P_825:["Công tắc P","开关P"],SA10_CONG_TAC_N_825:["Công tắc N","开关N"]};
+const DEV=[
+ {re:/MT8072iP/,t:["Màn hình HMI","触摸屏HMI"],m:["Weintek MT8072iP 7\", đầu +X","Weintek MT8072iP 7英寸，位于+X端"]},
+ {re:/AGV_22\d_/,t:["Tải hàng 80 kg","载货80 kg"],m:["Cụm nâng: xi lanh điện 1300 N, hành trình 100 mm, 4 trục dẫn Ø16, mâm 400 × 360","顶升：1300 N电动推杆，行程100 mm，4根Ø16导柱，托盘400×360"]},
+ {re:/AGV_622_|AGV_96[456]_/,t:["Giao tiếp không dây","无线通信"],m:["Alfa AWUS036ACM + 2 anten 5 dBi ra mặt hông","Alfa AWUS036ACM＋2根5 dBi天线引出侧面"]},
+ {re:/AGV_956_|AGV_967_|AGV_17[01]_|AGV_614_/,t:["Cảm biến an toàn, va chạm, khoảng cách","安全、碰撞、距离传感器"],m:["2 siêu âm DFRobot A02YYUW (3–450 cm), bumper + 4 Omron D2VW, rơ-le an toàn Schneider XPSUAF13AP","2个超声波DFRobot A02YYUW（3–450 cm），防撞条＋4个Omron D2VW，安全继电器Schneider XPSUAF13AP"]},
+ {re:/AGV_958_/,t:["Đèn trạng thái","状态灯"],m:["3 đèn AD16-22DS 24 V đỏ / vàng / xanh, đầu −X","3个AD16-22DS 24 V红/黄/绿灯，位于−X端"]},
+ {re:/AGV_955_/,t:["Còi","蜂鸣器"],m:["Còi SFM-27 kêu ngắt nhịp","SFM-27断续蜂鸣器"]},
+ {re:/AGV_710_/,t:["Quạt tản nhiệt","散热风扇"],m:["2 quạt 60 × 60 × 25 mm 24 V trên 2 vỏ hông","2个60×60×25 mm 24 V风扇，装在两侧板"]},
+ {re:/AGV_961_/,t:["Công tắc on/off","电源开关"],m:["CB chính Chint NB1-63DC 2P C63A, tay gạt kiêm công tắc","主断路器正泰NB1-63DC 2P C63A，手柄兼作开关"]},
+ {re:/AGV_953_|AGV_918_|AGV_954_/,t:["Nút dừng khẩn cấp","急停按钮"],m:["2 nút Schneider XB2BS542C (2 đầu) + nút reset XB2BA61C; mô hình giữ LA38-11ZS theo chủ dự án","2个Schneider XB2BS542C（两端）＋复位按钮XB2BA61C；模型按项目负责人意见保留LA38-11ZS"]}
+];
+const COST=[
+ {t:["Khung nhôm 4040 và tấm","4040铝型材与板材"],v:6755056,re:/_4040_|ATV-KT|AGV_120_|AGV_121_|AGV_14\d_|AGV_15[01]_|AGV_70[012]_|AGV_610_|AGV_31[0-5]_|Con_truot|AGV_962_|AGV_611_/},
+ {t:["Cơ cấu nâng","顶升机构"],v:2666245,re:/AGV_22\d_|AGV_61[67]_/},
+ {t:["Bánh và treo","车轮与悬挂"],v:26977922,re:/AGV_41\d_|AGV_404_|ZLAC8015D|C-LCS50/},
+ {t:["Nguồn và bảo vệ điện","电源与电气保护"],v:24431100,re:/AGV_316_|AGV_61[2348]_|AGV_961_|AGV_963_|AGV_710_/},
+ {t:["Điều khiển và truyền thông","控制与通信"],v:14530478,re:/AGV_619_|AGV_62[23]_|AGV_615_|AGV_96[456]_/},
+ {t:["An toàn và báo hiệu","安全与警示"],v:5722894,re:/AGV_95[3-68]_|AGV_918_|AGV_967_|AGV_17\d_|AGV_96[89]_/},
+ {t:["Giao diện (HMI)","人机界面（HMI）"],v:2800000,re:/MT8072iP/},
+ {t:["Chi tiết in 3D","3D打印件"],v:558000,re:/PETG/},
+ {t:["Đi kèm tuyến: nhãn QR","线路配套：二维码标签"],v:43800,re:null}
+];
+const TOTAL=COST.reduce((a,c)=>a+c.v,0); // 84.485.495 đ = tổng BOM bản 69
+const CEIL=100000000;
+const CONF=[["CÓ GIÁ","有报价",52601031,"--q1"],["THAM KHẢO","参考价",16832148,"--q2"],["ƯỚC TÍNH","估算",11515316,"--q3"],["GIẢ ĐỊNH","假设",3537000,"--q4"]];
+const MS=[
+ ["M0","ok","Làm rõ yêu cầu","明确需求","XONG","完成","29/29 câu hỏi đã trả lời.","29个问题全部答复。"],
+ ["M1","ok","Kệ 1 thùng có bánh + mô phỏng bố trí 3 khu","带轮单箱货架＋三区布局仿真","XONG 02/12","12-02完成","Kệ khung nhôm, khu chờ 3 kệ, tuyến gom chung.","铝框货架，等待区3个货架，共用汇集线。"],
+ ["M2","doing","Thiết kế cơ khí xe","车辆机械设计","ĐANG LÀM","进行中","Xong 10 cụm SA01–SA10 (06/12): 753 chi tiết, 1761 ràng buộc, 0 lỗi, 0 va chạm. Còn đặt camera OV9281 + đèn vòng và cảm biến E3Z-D61 lên mô hình.","已完成SA01–SA10共10个子装配（12-06）：753个零件、1761个配合、0错误、0干涉。待把OV9281相机＋环形灯和E3Z-D61传感器布置到模型上。"],
+ ["M3","wait","Thiết kế điện và an toàn","电气与安全设计","CHỜ","等待","Chờ trả lời Q25, Q26.","等待Q25、Q26的答复。"],
+ ["M4","todo","Chương trình điều khiển xe","车辆控制程序","CHƯA BẮT ĐẦU","未开始","Đọc mã QR, dừng trạm, dừng và còi khi có vật cản, về sạc.","读取二维码、站点停车、遇障停车鸣响、返回充电。"],
+ ["M5","todo","Phần mềm giám sát trên máy tính","电脑监控软件","CHƯA BẮT ĐẦU","未开始","Báo kệ có thùng, theo dõi xe, đăng nhập, nhật ký.","货架有箱提示、车辆跟踪、登录、日志。"],
+ ["M6","todo","Chế tạo, lắp ráp, chạy thử, chốt chi phí","制造、装配、试运行、成本定案","CHƯA BẮT ĐẦU","未开始","Trần 100 triệu đồng.","上限1亿越南盾。"],
+ ["M7","wait","Nghiệm thu","验收","CHỜ","等待","Chờ Q28 (bộ chỉ số nghiệm thu).","等待Q28（验收指标）。"]
+];
+
+/* ---------- tiến độ ---------- */
+{const ul=$("#ms");MS.forEach(m=>{const li=document.createElement("li");li.className=m[1];
+  const h=mk("div","h");const id=document.createElement("span");id.className="id";id.textContent=m[0];h.append(id,mk("span","",m[2],m[3]),mk("span","s",m[4],m[5]));
+  li.append(h,mk("div","d",m[6],m[7]));ul.append(li);});}
+
+/* ---------- chi phí ---------- */
+let selCost=-1;
+function renderCost(){
+  money($("#c-total"),TOTAL);
+  $("#c-fill").style.width=(TOTAL/CEIL*100)+"%";
+  bi($("#c-pct"),`${fv(TOTAL/CEIL*100,1)} % trần 100.000.000 đ · còn ${fv(CEIL-TOTAL)} đ · đặt mua 72.610.179 đ, gia công ngoài 11.875.316 đ`,
+    `占上限1亿越南盾的${fz(TOTAL/CEIL*100,1)}% · 余额${fz(CEIL-TOTAL)}越南盾 · 采购72,610,179越南盾，外协加工11,875,316越南盾`);
+  const bars=$("#c-bars");bars.textContent="";const mx=Math.max(...COST.map(c=>c.v));
+  COST.forEach((c,i)=>{const b=document.createElement("button");b.className="brow";b.setAttribute("aria-pressed","false");
+    const l=mk("span","",c.t[0],c.t[1]);const bt=document.createElement("span");bt.className="bt";const f=document.createElement("i");f.style.width=(c.v/mx*100)+"%";bt.append(f);
+    const v=document.createElement("span");v.className="v num";v.append(mk("span","",fv(c.v)+" đ",fz(c.v)+" 越南盾"),mk("small","",fv(c.v/TOTAL*100,1)+" %",fz(c.v/TOTAL*100,1)+"%"));
+    b.append(l,bt,v);b.addEventListener("click",()=>{setCost(selCost===i?-1:i);});bars.append(b);});
+  const sk=$("#c-stack"),lg=$("#c-leg");sk.textContent="";lg.textContent="";
+  sk.setAttribute("aria-label",CONF.map(c=>`${c[0]} ${fv(c[2]/TOTAL*100,1)} %`).join(", "));
+  CONF.forEach(c=>{const i=document.createElement("i");i.style.flex=String(c[2]);i.style.background=`var(${c[3]})`;i.title=`${c[0]}: ${fv(c[2])} đ`;sk.append(i);
+    const d=document.createElement("div");const sw=document.createElement("span");sw.className="sw";sw.style.background=`var(${c[3]})`;
+    d.append(sw,mk("span","",c[0],c[1]),mk("span","v",`${fv(c[2]/1e6,1)} tr · ${fv(c[2]/TOTAL*100,0)} %`,`${fz(c[2]/1e4,0)}万 · ${fz(c[2]/TOTAL*100,0)}%`));lg.append(d);});
+}
+function setCost(i){selCost=i;$$("#c-bars .brow").forEach((b,j)=>b.setAttribute("aria-pressed",String(j===i)));X&&X.sel("cp",i<0||!COST[i].re?null:{test:u=>COST[i].re.test(u.n),dim:true,focus:false});
+  if(i>=0&&!COST[i].re)bi($("#pick"),"Nhãn QR dán sàn, không nằm trên xe","二维码标签贴在地面，不在车上");}
+renderCost();
+
+/* ---------- hiệu quả ---------- */
+const IN=[
+ ["dem","Số thùng cần chuyển mỗi ca","每班需运送箱数",120,"thùng","箱",1,"gd"],
+ ["L","Quãng khu chờ → vị trí nhận","等待区→接收点距离",50,"m","m",1,"src"],
+ ["vw","Tốc độ người đi (bằng tốc độ xe)","人员步行速度（与车速相同）",1.14,"m/s","m/s",0.01,"src"],
+ ["bpt","Số thùng mỗi lượt người đi","人员每趟运箱数",1,"thùng","箱",1,"gd"],
+ ["wage","Chi phí 1 người / tháng (lương + bảo hiểm)","每人每月成本（工资＋保险）",9000000,"đ","越南盾",100000,"gd"],
+ ["days","Ngày làm việc / tháng","每月工作天数",26,"ngày","天",1,"gd"],
+ ["shift","Số ca 8 giờ / ngày (mỗi ca sạc 1 lần)","每天8小时班数（每班充电1次）",1,"ca","班",1,"gd"],
+ ["kwh","Điện sạc mỗi ca (24 V × 100 Ah, sạc đầy)","每班充电量（24 V×100 Ah，充满）",2.4,"kWh","kWh",0.1,"src"],
+ ["pe","Giá điện","电价",3000,"đ/kWh","越南盾/kWh",100,"gd"],
+ ["mt","Bảo trì mỗi năm, % vốn","每年维护费，占投资%",10,"%","%",1,"gd"],
+ ["xl","Giá xi lanh điện (chưa có báo giá; giá loại tương tự)","电动推杆价格（未获报价；按同类产品）",1980000,"đ","越南盾",10000,"gd"]
+];
+const V={};
+{const box=$("#calc");IN.forEach(r=>{V[r[0]]=r[3];const f=document.createElement("label");f.className="fld";
+  const lab=mk("span","lab",r[1],r[2]);lab.append(" ");const tg=mk("span","tag "+r[7],r[7]==="gd"?"GIẢ ĐỊNH":"nguồn",r[7]==="gd"?"假设":"来源");lab.append(tg);
+  const row=document.createElement("span");row.className="row";const inp=document.createElement("input");inp.type="number";inp.min="0";inp.step=String(r[6]);inp.value=String(r[3]);inp.id="in-"+r[0];inp.inputMode="decimal";
+  inp.addEventListener("input",()=>{const v=parseFloat(inp.value);V[r[0]]=isFinite(v)&&v>=0?v:0;updCalc();});
+  row.append(inp,mk("span","u",r[4],r[5]));f.append(lab,row);box.append(f);});}
+let PB=null;
+function updCalc(){
+  if(!X8)return;
+  const cap=X8,boxes=Math.min(V.dem,cap);
+  const w=$("#cap-warn");
+  if(V.dem>cap){w.hidden=false;bi(w,`⚠ Cần ${fv(V.dem)} thùng/ca nhưng 1 xe giao tối đa ${fv(cap)} thùng/8 giờ (mô phỏng). Ô tính chỉ tính ${fv(cap)} thùng.`,`⚠ 每班需要${fz(V.dem)}箱，但1台车每8小时最多送${fz(cap)}箱（仿真）。计算只按${fz(cap)}箱。`);}else w.hidden=true;
+  const tBox=V.vw>0&&V.bpt>0?2*V.L/V.vw/V.bpt:0;
+  const hrs=boxes*tBox/3600;
+  const save=hrs*V.shift*V.wage/8;
+  const elec=V.kwh*V.shift*V.days*V.pe;
+  const inv=TOTAL+V.xl;
+  const maint=inv*V.mt/100/12;
+  const net=save-elec-maint;
+  const pay=net>0?inv/net:Infinity;
+  PB={inv,net,pay};
+  const out=$("#calc-out");out.textContent="";
+  const tile=(vi,zh,lv,lz,acc)=>{const t=document.createElement("div");t.className="tile"+(acc?" acc":"");t.append(mk("b","",vi,zh),mk("small","",lv,lz));out.append(t);};
+  tile(`${fv(hrs,1)} giờ`,`${fz(hrs,1)}小时`,`Giờ đi lại người được bớt mỗi ca (≈ ${fv(hrs/8,2)} người)`,`每班节省的人员往返时间（≈${fz(hrs/8,2)}人）`);
+  tile(fv(save/1e6,2)+" tr đ",fz(save/1e4,0)+"万越南盾",`Tiền công tiết kiệm / tháng`,`每月节省人工费`);
+  tile(fv((elec+maint)/1e6,2)+" tr đ",fz((elec+maint)/1e4,0)+"万越南盾",`Điện ${fv(elec/1e3,0)} nghìn + bảo trì ${fv(maint/1e3,0)} nghìn / tháng`,`电费${fz(elec/1e4,1)}万＋维护${fz(maint/1e4,1)}万/月`);
+  tile(fv(net/1e6,2)+" tr đ",fz(net/1e4,0)+"万越南盾",`Lợi ích ròng / tháng`,`每月净收益`);
+  tile(isFinite(pay)?`${fv(pay,1)} tháng`:"Không hoàn vốn",isFinite(pay)?`${fz(pay,1)}个月`:"无法回收",`Hoàn vốn (vốn ${fv(inv/1e6,1)} tr đ)`,`回收期（投资${fz(inv/1e4,0)}万越南盾）`,true);
+  drawPB();
+}
+function drawPB(){
+  const svg=$("#pb-svg");if(!PB)return;const {inv,net,pay}=PB;
+  const W=600,H=240,l=48,r=14,t=22,b=30;
+  const M=Math.max(24,Math.min(120,Math.ceil((isFinite(pay)?pay*1.4:48)/12)*12));
+  const ys=[...Array(M+1).keys()].map(m=>(-inv+net*m)/1e6);
+  let lo=Math.min(0,...ys),hi=Math.max(0,...ys);if(hi-lo<1)hi=lo+1;
+  const step=[5,10,20,25,50,100,200].find(s=>(hi-lo)/s<=6)||500;lo=Math.floor(lo/step)*step;hi=Math.ceil(hi/step)*step;
+  const X=m=>l+(W-l-r)*m/M,Y=v=>t+(H-t-b)*(hi-v)/(hi-lo);
+  const ns="http://www.w3.org/2000/svg",el=(n,a,p)=>{const e=document.createElementNS(ns,n);for(const k in a)e.setAttribute(k,a[k]);(p||svg).append(e);return e;};
+  svg.textContent="";
+  const ink=css("--mut"),line=css("--line");
+  for(let v=lo;v<=hi+1e-9;v+=step){el("line",{x1:l,x2:W-r,y1:Y(v),y2:Y(v),stroke:v===0?ink:line,"stroke-width":v===0?1.2:1});
+    const tx=el("text",{x:l-6,y:Y(v)+4,"text-anchor":"end","font-size":11,fill:ink});tx.textContent=LANGNOW()==="zh"?fz(v):fv(v);}
+  const zhN=LANGNOW()==="zh";
+  el("text",{x:l,y:t-2,"font-size":11,fill:ink}).textContent=zhN?"百万越南盾":"triệu đ";
+  for(let m=0;m<=M;m+=12){const tx=el("text",{x:X(m),y:H-10,"text-anchor":m===M?"end":"middle","font-size":11,fill:ink});tx.textContent=m===M?(zhN?`${m}个月`:`${m} tháng`):String(m);}
+  el("path",{d:ys.map((v,m)=>(m?"L":"M")+X(m).toFixed(1)+" "+Y(v).toFixed(1)).join(" "),fill:"none",stroke:css("--bar"),"stroke-width":2,"stroke-linejoin":"round"});
+  if(isFinite(pay)&&pay<=M){el("circle",{cx:X(pay),cy:Y(0),r:5,fill:css("--panel"),stroke:css("--bar"),"stroke-width":2});
+    const tx=el("text",{x:X(pay),y:Y(0)-10,"text-anchor":pay>M*.8?"end":"middle","font-size":12,fill:css("--ink"),"font-weight":600});tx.textContent=LANGNOW()==="zh"?`回收 ${fz(pay,1)} 个月`:`hoàn vốn ${fv(pay,1)} tháng`;}
+  const cross=el("line",{y1:t,y2:H-b,stroke:ink,"stroke-dasharray":"3 3",visibility:"hidden"});
+  const dot=el("circle",{r:4,fill:css("--bar"),visibility:"hidden"});
+  const hit=el("rect",{x:l,y:t,width:W-l-r,height:H-t-b,fill:"transparent"});
+  const tip=$("#pb-tip");
+  const move=e=>{const bb=svg.getBoundingClientRect();const sx=(e.clientX-bb.left)/bb.width*W;const m=Math.max(0,Math.min(M,Math.round((sx-l)/(W-l-r)*M)));
+    cross.setAttribute("x1",X(m));cross.setAttribute("x2",X(m));cross.setAttribute("visibility","visible");dot.setAttribute("cx",X(m));dot.setAttribute("cy",Y(ys[m]));dot.setAttribute("visibility","visible");
+    tip.hidden=false;tip.style.left=(X(m)/W*bb.width)+"px";tip.style.top=(Y(ys[m])/H*bb.height)+"px";
+    bi(tip,`Tháng ${m}: ${fv(ys[m],1)} triệu đ`,`第${m}个月：${fz(ys[m]*100,0)}万越南盾`);};
+  hit.addEventListener("pointermove",move);hit.addEventListener("pointerdown",move);
+  hit.addEventListener("pointerleave",()=>{tip.hidden=true;cross.setAttribute("visibility","hidden");dot.setAttribute("visibility","hidden");});
+}
+const LANGNOW=()=>B.classList.contains("l-zh")?"zh":"vi";
+$$("#lang button").forEach(b=>b.addEventListener("click",()=>drawPB()));
+
+/* ---------- điều khiển mô phỏng (giao diện) ---------- */
+const SIMUI={scale:8,cam:"over",run:true};
+{const sn=$("#sim-n");for(let n=1;n<=6;n++){const b=document.createElement("button");b.dataset.v=String(n);b.textContent=String(n);b.setAttribute("aria-pressed",String(n===P.n));sn.append(b);}
+ const sc=$("#sim-sc");[1,8,30,100].forEach(s=>{const b=document.createElement("button");b.dataset.v=String(s);b.textContent="×"+s;b.setAttribute("aria-pressed",String(s===SIMUI.scale));sc.append(b);});}
+const segPick=(id,fn)=>$$(`#${id} button`).forEach(b=>b.addEventListener("click",()=>{$$(`#${id} button`).forEach(o=>o.setAttribute("aria-pressed",String(o===b)));fn(b.dataset.v);}));
+segPick("sim-n",v=>{P.n=+v;renderStats();X&&X.resetSim();});
+segPick("sim-lay",v=>{P.lay=v;renderStats();X&&X.resetSim();});
+segPick("sim-sc",v=>{SIMUI.scale=+v;});
+segPick("sim-cam",v=>{SIMUI.cam=v;X&&X.siteCam(v);});
+$("#sim-run").addEventListener("click",e=>{SIMUI.run=!SIMUI.run;const b=e.currentTarget;b.setAttribute("aria-pressed",String(SIMUI.run));bi(b,SIMUI.run?"Đang chạy":"Tạm dừng",SIMUI.run?"运行中":"已暂停");});
+$("#sim-reset").addEventListener("click",()=>{X&&X.resetSim();});
+renderStats();
+$$("[data-v=ninst]").forEach(e=>{e.textContent="753";});
+
+/* ---------- mục đang xem ---------- */
+const SECS=$$("section[data-beat]");
+const BEATN={hero:["Tổng quan","概览"],muc:["Mặt bằng 3 khu","三区布局"],y:["Chu trình giao thùng","送箱循环"],cau:["Tách cụm","爆炸视图"],tb:["Thiết bị nghiệm thu","验收设备"],
+ mp:["Mô phỏng","仿真"],td:["Tiến độ","进度"],cp:["Chi phí theo nhóm","按组成本"],hq:["Xe đang giao","正在送货"],ng:["Mô hình CAD","CAD模型"]};
+let beat="";
+function probe(){
+  const st=$("#stage").getBoundingClientRect();const mob=innerWidth<1000;
+  const y=mob?st.bottom+(innerHeight-st.bottom)*0.3:innerHeight*0.42;
+  let cur=SECS[0];for(const s of SECS){if(s.getBoundingClientRect().top<=y)cur=s;}
+  if(cur.dataset.beat!==beat){beat=cur.dataset.beat;bi($("#hud-beat"),BEATN[beat][0],BEATN[beat][1]);
+    $$("#nav a").forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+cur.id));X&&X.beat(beat);}
+}
+probe();
+let pq=false;addEventListener("scroll",()=>{if(!pq){pq=true;requestAnimationFrame(()=>{pq=false;probe();});}},{passive:true});
+addEventListener("resize",probe);
+
+/* ---------- tự trình bày ---------- */
+let tourT=null;
+function tourStop(){if(!tourT)return;clearInterval(tourT);tourT=null;const b=$("#tour");b.setAttribute("aria-pressed","false");}
+function tourNext(){const i=SECS.findIndex(s=>s.dataset.beat===beat);if(i>=SECS.length-1){tourStop();return;}SECS[i+1].scrollIntoView({behavior:"smooth",block:"start"});}
+$("#tour").addEventListener("click",e=>{if(tourT){tourStop();return;}e.currentTarget.setAttribute("aria-pressed","true");
+  if(beat===SECS[SECS.length-1].dataset.beat)SECS[0].scrollIntoView({behavior:"smooth"});tourT=setInterval(tourNext,14000);});
+["wheel","touchstart","keydown"].forEach(ev=>addEventListener(ev,tourStop,{passive:true}));
+$("#story").addEventListener("pointerdown",tourStop);
+
+/* ---------- 3D ---------- */
+const loadEl=$("#load");
+function fail(vi,zh){bi($("#load-t"),vi,zh);$("#load .bar").hidden=true;}
+async function boot(){
+  if(!window.THREE||!THREE.OrbitControls){fail("Không tải được three.js từ CDN. Phần chữ, bảng và ô tính vẫn dùng được.","无法从CDN加载three.js。文字、表格和计算器仍可使用。");return;}
+  let man,buf;
+  try{
+    const r=await fetch("agv_mesh.json");if(!r.ok)throw new Error(r.status);
+    let txt;
+    if(r.body&&r.body.getReader){const rd=r.body.getReader(),ch=[];let got=0;const est=2.3e6;
+      for(;;){const {done,value}=await rd.read();if(done)break;ch.push(value);got+=value.length;$("#load-bar").style.width=Math.min(100,got/est*100)+"%";}
+      txt=await new Blob(ch).text();}
+    else txt=await r.text();
+    man=JSON.parse(txt);
+    const bin=atob(man.data),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);buf=u.buffer;delete man.data;
+    const total=man.posBytes+man.idxBytes;
+    if(buf.byteLength!==total)throw new Error("size");
+  }catch(e){fail("Không tải được file mô hình (agv_mesh.json).","无法加载模型文件（agv_mesh.json）。");return;}
+  try{X=build3D(man,buf);}catch(e){console.error(e);fail("Trình duyệt không dựng được cảnh 3D (WebGL).","浏览器无法创建3D场景（WebGL）。");return;}
+  loadEl.hidden=true;beat="";probe();
+}
+
+function build3D(man,buf){
+  const T=THREE,V3=T.Vector3;
+  const cv=$("#cv"),stage=$("#stage"),lbls=$("#lbls");
+  const R=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:"high-performance"});
+  R.setPixelRatio(Math.min(devicePixelRatio,2));R.outputEncoding=T.sRGBEncoding;
+  const scene=new T.Scene();
+  const cam=new T.PerspectiveCamera(35,1,0.02,600);
+  const ctl=new T.OrbitControls(cam,cv);ctl.enableDamping=true;ctl.dampingFactor=.08;ctl.maxPolarAngle=Math.PI/2.03;ctl.minDistance=.35;ctl.maxDistance=160;
+  scene.add(new T.HemisphereLight(0xffffff,0x8d939b,.78));
+  const key=new T.DirectionalLight(0xffffff,.85);key.position.set(3,5,2.5);scene.add(key);
+  const fill=new T.DirectionalLight(0xffffff,.32);fill.position.set(-3,2,-2.5);scene.add(fill);
+  const lin=h=>new T.Color(h).convertSRGBToLinear();
+
+  /* vật liệu: 1 vật liệu mỗi màu, cùng mảng cho mọi chi tiết; nhấn và mờ là mảng cùng độ dài */
+  const MATS=man.colours.map(h=>new T.MeshStandardMaterial({color:lin(h),roughness:.6,metalness:.12,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1}));
+  const ACC=new T.MeshStandardMaterial({roughness:.5,metalness:.05,polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1});
+  const GH=new T.MeshStandardMaterial({color:lin("#9aa3ad"),transparent:true,opacity:.1,depthWrite:false,roughness:1});
+  const ACCS=MATS.map(()=>ACC),GHS=MATS.map(()=>GH);
+  const EDGE=new T.LineBasicMaterial({transparent:true,opacity:.28});
+
+  /* hình học: giải lượng tử, pháp tuyến có gãy theo góc 35° */
+  const GEO=[],EDG=[];const COS=Math.cos(35*Math.PI/180);
+  function geo(pi){
+    if(GEO[pi])return GEO[pi];
+    const p=man.parts[pi],nv=p.nv,ni=p.ni,nt=ni/3;
+    const q=new Int16Array(buf,p.v0*6,nv*3);
+    const ix=man.idx32?new Uint32Array(buf,man.posBytes+p.i0*4,ni):new Uint16Array(buf,man.posBytes+p.i0*2,ni);
+    const Vt=new Float32Array(nv*3);
+    for(let i=0;i<nv;i++)for(let k=0;k<3;k++)Vt[3*i+k]=(p.mn[k]+(q[3*i+k]+32768)*p.st[k])*.001;
+    const FN=new Float32Array(nt*3),FA=new Float32Array(nt*3);
+    for(let t=0;t<nt;t++){const a=3*ix[3*t],b=3*ix[3*t+1],c=3*ix[3*t+2];
+      const ux=Vt[b]-Vt[a],uy=Vt[b+1]-Vt[a+1],uz=Vt[b+2]-Vt[a+2],vx=Vt[c]-Vt[a],vy=Vt[c+1]-Vt[a+1],vz=Vt[c+2]-Vt[a+2];
+      const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,l=Math.hypot(nx,ny,nz)||1;
+      FA[3*t]=nx;FA[3*t+1]=ny;FA[3*t+2]=nz;FN[3*t]=nx/l;FN[3*t+1]=ny/l;FN[3*t+2]=nz/l;}
+    const cnt=new Uint32Array(nv+1);for(let i=0;i<ni;i++)cnt[ix[i]+1]++;for(let i=0;i<nv;i++)cnt[i+1]+=cnt[i];
+    const cur=cnt.slice(0,nv),adj=new Uint32Array(ni);for(let i=0;i<ni;i++)adj[cur[ix[i]]++]=(i/3)|0;
+    const pos=new Float32Array(ni*3),nor=new Float32Array(ni*3);
+    for(let t=0;t<nt;t++)for(let c=0;c<3;c++){const v=ix[3*t+c],o=9*t+3*c;
+      pos[o]=Vt[3*v];pos[o+1]=Vt[3*v+1];pos[o+2]=Vt[3*v+2];
+      let sx=0,sy=0,sz=0;for(let j=cnt[v];j<cnt[v+1];j++){const f=adj[j];if(FN[3*f]*FN[3*t]+FN[3*f+1]*FN[3*t+1]+FN[3*f+2]*FN[3*t+2]>=COS){sx+=FA[3*f];sy+=FA[3*f+1];sz+=FA[3*f+2];}}
+      const l=Math.hypot(sx,sy,sz);if(l>0){nor[o]=sx/l;nor[o+1]=sy/l;nor[o+2]=sz/l;}else{nor[o]=FN[3*t];nor[o+1]=FN[3*t+1];nor[o+2]=FN[3*t+2];}}
+    const g=new T.BufferGeometry();g.setAttribute("position",new T.BufferAttribute(pos,3));g.setAttribute("normal",new T.BufferAttribute(nor,3));
+    p.g.forEach(([s,n,c])=>g.addGroup(s*3,n*3,c));g.computeBoundingSphere();g.computeBoundingBox();
+    return GEO[pi]=g;
+  }
+  function edges(pi){if(EDG[pi]!==undefined)return EDG[pi];return EDG[pi]=man.parts[pi].ni/3>9000?null:new T.EdgesGeometry(geo(pi),35);}
+
+  /* bóng tiếp xúc mềm */
+  const shTex=(()=>{const c=document.createElement("canvas");c.width=c.height=128;const g=c.getContext("2d");const r=g.createRadialGradient(64,64,6,64,64,64);r.addColorStop(0,"rgba(0,0,0,.38)");r.addColorStop(1,"rgba(0,0,0,0)");g.fillStyle=r;g.fillRect(0,0,128,128);return new T.CanvasTexture(c);})();
+  const shMat=new T.MeshBasicMaterial({map:shTex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+  const shadow=(w,d)=>{const m=new T.Mesh(new T.PlaneGeometry(w,d),shMat);m.rotation.x=-Math.PI/2;m.position.y=.001;m.renderOrder=1;return m;};
+
+  /* xe */
+  const xe=new T.Group();scene.add(xe);
+  const LIFTRE=/AGV_22[13567]_|AGV_92[13]_/;
+  const items=man.inst.map(it=>{
+    const g=geo(it.p),m=new T.Mesh(g,MATS);m.matrixAutoUpdate=false;
+    const a=it.m,base=new T.Matrix4().set(a[0],a[1],a[2],a[3]*.001,a[4],a[5],a[6],a[7]*.001,a[8],a[9],a[10],a[11]*.001,0,0,0,1);
+    const c=new V3();g.boundingBox.getCenter(c);c.applyMatrix4(base);
+    const n=it.n.replace(/-\d+$/,"");
+    const lift=it.g==="SA02_NANG_825"&&(LIFTRE.test(n)||(/AGV_224_/.test(n)&&a[7]>200));
+    const cover=/AGV_15[01]_|AGV_70[012]_/.test(n);
+    m.userData={g:it.g,n,c,base,ex:new V3(),lift,cover};
+    const e=edges(it.p);if(e){const ls=new T.LineSegments(e,EDGE);ls.matrixAutoUpdate=false;m.add(ls);}
+    xe.add(m);return m;});
+  const xeShadow=shadow(1.35,.8);xeShadow.position.x=.06;xe.add(xeShadow);
+  /* hướng tách cụm (m) */
+  const EXD={SA02_NANG_825:["v",[0,.40,0]],SA03_PIN_825:["v",[.22,.32,0]],SA04_BANH_PHAI_825:["z",.36],SA04_BANH_TRAI_825:["z",.36],SA05_GOC_A_825:["xz",.30],SA05_GOC_B_825:["xz",.30],
+    SA06_DIEN_825:["v",[-.18,.55,0]],SA07_VO_HONG_P_825:["z",.55],SA07_VO_HONG_T_825:["z",.55],SA08_NAP_825:["v",[0,.95,0]],SA09_BUMPER_825:["x",.32],SA10_CONG_TAC_P_825:["x",.17],SA10_CONG_TAC_N_825:["x",.17]};
+  items.forEach(m=>{const u=m.userData;let d=EXD[u.g];if(/AGV_15[01]_/.test(u.n))d=["x",.45];if(!d)return;
+    const [k,a]=d,c=u.c;
+    if(k==="v")u.ex.set(...a);else if(k==="x")u.ex.set(Math.sign(c.x-.06)*a,0,0);else if(k==="z")u.ex.set(0,0,Math.sign(c.z)*a);
+    else{const l=Math.hypot(c.x-.06,c.z)||1;u.ex.set((c.x-.06)/l*a,0,c.z/l*a);}});
+  /* nhãn cụm: tại chi tiết lớn nhất của cụm */
+  const GA={};items.forEach(m=>{const u=m.userData,s=m.geometry.boundingSphere.radius;if(u.g==="LIEN_KET")return;if(!GA[u.g]||s>GA[u.g].s)GA[u.g]={m,s};});
+  const GCNT={};items.forEach(m=>{GCNT[m.userData.g]=(GCNT[m.userData.g]||0)+1;});
+
+  /* studio */
+  const studio=new T.Group();scene.add(studio);
+  const discTex=(()=>{const c=document.createElement("canvas");c.width=c.height=256;return c;})();
+  const discMat=new T.MeshBasicMaterial({transparent:true,depthWrite:false});
+  const disc=new T.Mesh(new T.CircleGeometry(2.6,64),discMat);disc.rotation.x=-Math.PI/2;disc.position.set(.06,0,0);studio.add(disc);
+
+  /* hiện trường 3 khu */
+  const site=new T.Group();scene.add(site);
+  const flMat=new T.MeshBasicMaterial();const fl=new T.Mesh(new T.PlaneGeometry(130,110),flMat);fl.rotation.x=-Math.PI/2;fl.position.set(25,-.002,16);site.add(fl);
+  let grid=null;
+  const dyn=new T.Group();site.add(dyn);
+  const lineMat=new T.LineBasicMaterial();const qrMat=new T.MeshBasicMaterial();const ringMat=new T.MeshBasicMaterial({side:T.DoubleSide});
+  const padMat=new T.MeshBasicMaterial({transparent:true,opacity:.18,depthWrite:false});
+  const steel=new T.MeshStandardMaterial({color:lin("#8a9098"),roughness:.7});
+  const box=(w,h,d,x,y,z)=>{const m=new T.Mesh(new T.BoxGeometry(w,h,d),steel);m.position.set(x,y,z);site.add(m);return m;};
+  box(.5,1.0,.3,SAC[0],.5,SAC[1]+.9);box(1.2,.75,.6,NP[0],.375,NP[1]+1.4);
+  const mark=new T.Mesh(new T.RingGeometry(.5,.56,64),new T.MeshBasicMaterial({side:T.DoubleSide,transparent:true,opacity:.9}));mark.rotation.x=-Math.PI/2;mark.position.y=.004;xe.add(mark);
+  const keGeo=geo(man.ke),thGeo=geo(man.thung.thungto);
+  let racks=[];
+  /* nhãn */
+  const LB=[];
+  function label(vi,zh,pos,mode,cls){const d=mk("div","lb"+(cls?" "+cls:""),vi,zh);lbls.append(d);const o={d,pos,mode,on:true};LB.push(o);return o;}
+  let siteLB=[];
+  function buildSite(){
+    dyn.clear();siteLB.forEach(o=>{o.d.remove();LB.splice(LB.indexOf(o),1);});siteLB=[];
+    segs(P).forEach(([a,b])=>{const g=new T.BufferGeometry().setFromPoints([new V3(a[0],.005,a[1]),new V3(b[0],.005,b[1])]);dyn.add(new T.Line(g,lineMat));});
+    const pts=[];segs(P).forEach(([a,b])=>{const n=Math.max(1,Math.round(dist(a,b)/P.qr));for(let i=0;i<=n;i++){const t=i/n;pts.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);}});
+    const qi=new T.InstancedMesh(new T.PlaneGeometry(.12,.12),qrMat,pts.length);const mm=new T.Matrix4(),rq=new T.Matrix4().makeRotationX(-Math.PI/2);
+    pts.forEach((p,i)=>{mm.makeTranslation(p[0],.004,p[1]).multiply(rq);qi.setMatrixAt(i,mm);});dyn.add(qi);
+    const ring=(p,r)=>{const o=new T.Mesh(new T.RingGeometry(r-.03,r,72),ringMat);o.rotation.x=-Math.PI/2;o.position.set(p[0],.006,p[1]);dyn.add(o);};
+    ring(NP,.54);for(let i=0;i<P.n;i++){ring(slot(i,P).S,.54);if(P.lay==="B"&&(i>0||P.n>1))ring(slot(i,P).J,.54);}
+    const pad=(x0,x1,z0,z1)=>{const o=new T.Mesh(new T.PlaneGeometry(x1-x0,z1-z0),padMat);o.rotation.x=-Math.PI/2;o.position.set((x0+x1)/2,.003,(z0+z1)/2);dyn.add(o);};
+    pad(-2.6,.8,-(P.n-1)*P.pitch-.9,.9);pad(NP[0]-1.1,NP[0]+1.1,-1.1,1.1);pad(SAC[0]-.9,SAC[0]+.9,SAC[1]-.9,SAC[1]+.9);
+    racks.forEach(r=>{site.remove(r.g);r.lb.d.remove();LB.splice(LB.indexOf(r.lb),1);});
+    racks=Array.from({length:P.n},(_,i)=>{const g=new T.Group();const k=new T.Mesh(keGeo,MATS);g.add(k);const th=new T.Mesh(thGeo,MATS);th.position.y=.4035;g.add(th);
+      const s=shadow(1.0,.9);g.add(s);site.add(g);return{g,th,lb:label("K"+(i+1),"K"+(i+1),new V3(),"site","k")};});
+    const zc=-(P.n-1)*P.pitch/2;
+    siteLB=[[[-1,zc],1.9,[`Khu chờ · ${P.n} kệ`,`等待区 · ${P.n}个货架`],""],[NP,1.7,["Vị trí nhận","接收点"],""],[SAC,1.7,["Trạm sạc","充电站"],""],
+      [[25,0],.3,["50 m","50 m"],"sub"],[[12.5,21.65],.3,["50 m","50 m"],"sub"],[[37.5,21.65],.3,["50 m (dự phòng)","50 m（备用）"],"sub"]]
+      .map(([p,y,t,c])=>label(t[0],t[1],new V3(p[0],y,p[1]),"site",c));
+  }
+  /* nhãn cụm và thiết bị (studio) */
+  const gLB={};for(const g in GA){gLB[g]=label(GRPS[g][0],GRPS[g][1],new V3(),"studio");}
+  const selLB=label("","",new V3(),"studio","acc");
+  const xeLB=label("AGV","AGV",new V3(),"site","acc");
+
+  /* trạng thái */
+  const S={mode:"studio",ex:0,exT:0,li:0,liT:0,ghost:false,demo:false,spin:false,b:"hero",sel:{},follow:false,idle:0};
+  let st=null;
+  function resetSim(){st=mkState({...P});
+    st.onPlan=s=>{bi($("#plan-h"),s.title[0],s.title[1]);const ol=$("#steps");ol.textContent="";
+      s.plan.forEach((c,i)=>{const li=document.createElement("li");const k=document.createElement("span");k.className="k";k.textContent=String(i+1);
+        li.append(k,mk("span","",c.x[0],c.x[1]),mk("span","t","–","–"));ol.append(li);});};
+    st.onStart=(s,c)=>{const li=$$("#steps li");li.forEach((e,i)=>{e.classList.toggle("on",i===s.pi);e.classList.toggle("done",i<s.pi);});
+      if(li[s.pi]&&c.d){const d=dur(c.d);bi(li[s.pi].lastChild,d[0],d[1]);}
+      if(S.mode==="site")bi($("#hud-st"),c.x[0],c.x[1]);};
+    buildSite();$("#f-done").textContent="0";S.dn=0;}
+  resetSim();
+
+  /* màu theo giao diện sáng/tối */
+  function theme(){
+    R.setClearColor(css("--stage"));
+    ACC.color.copy(lin(css("--acc")));ACC.emissive=lin(css("--acc"));ACC.emissiveIntensity=.15;
+    EDGE.color.copy(lin(css("--ink")));EDGE.opacity=css("--bg").startsWith("#1")?.22:.28;
+    const g=discTex.getContext("2d"),r=g.createRadialGradient(128,128,10,128,128,128);const f=css("--floor");
+    r.addColorStop(0,f);r.addColorStop(.62,f);r.addColorStop(1,css("--stage"));g.fillStyle=r;g.fillRect(0,0,256,256);
+    if(!discMat.map){discMat.map=new T.CanvasTexture(discTex);discMat.map.encoding=T.sRGBEncoding;}discMat.map.needsUpdate=true;discMat.needsUpdate=true;
+    flMat.color.copy(lin(css("--floor")));
+    if(grid){site.remove(grid);}grid=new T.GridHelper(120,24,lin(css("--line")),lin(css("--line")));grid.position.set(25,0,16);site.add(grid);
+    lineMat.color.copy(lin(css("--mut")));qrMat.color.copy(lin(css("--ink")));ringMat.color.copy(lin(css("--mut")));padMat.color.copy(lin(css("--bar")));
+    mark.material.color.copy(lin(css("--acc")));
+  }
+  theme();
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{theme();drawPB();});
+  new MutationObserver(()=>{theme();drawPB();}).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme","class","style"]});
+
+  /* tô màu */
+  function repaint(){
+    const sel=S.sel[S.b]||null;
+    items.forEach(m=>{const u=m.userData;let mat=MATS,gh=false;
+      if(sel){if(sel.test(u))mat=ACCS;else if(sel.dim){mat=GHS;gh=true;}}
+      if(mat===MATS&&u.cover&&S.ghost&&S.mode==="studio"){mat=GHS;gh=true;}
+      m.material=mat;if(m.children[0])m.children[0].visible=!gh&&S.mode==="studio";});
+  }
+  /* camera */
+  let tw=null;
+  const fitK=()=>{const a=cam.aspect;return a<1.3?Math.pow(1.3/a,.9):1;};
+  function camTo(p,t,d=1.3){const tv=new V3(...t),pv=new V3(...p).sub(tv).multiplyScalar(fitK()).add(tv);tw={p0:cam.position.clone(),t0:ctl.target.clone(),p1:pv,t1:tv,s:performance.now(),d:d*1000};}
+  const CAMS={hero:[[1.45,.78,1.32],[.06,.16,0]],build:[[1.75,1.25,1.6],[.06,.36,0]],cost:[[1.7,1.15,1.55],[.06,.26,0]],dev:[[1.45,.78,1.25],[.06,.17,0]],over:[[17,36,64],[25,0,16]]};
+  function siteCam(v){S.follow=v==="follow";if(S.follow){const a=st.agv;camTo([a.p[0]-3.0,2.3,a.p[1]+3.2],[a.p[0],.3,a.p[1]]);}else camTo(...CAMS.over);}
+  function focusSel(sel){
+    const bx=new T.Box3();items.forEach(m=>{if(sel.test(m.userData)){const b=m.geometry.boundingBox.clone().applyMatrix4(m.matrix);bx.union(b);}});
+    if(bx.isEmpty())return;const c=bx.getCenter(new V3()),r=Math.max(.12,bx.getSize(new V3()).length()*.5);
+    const d=new V3(c.x-.06,0,c.z);if(d.length()<.05)d.set(1,0,.6);d.normalize();
+    const p=c.clone().add(d.multiplyScalar(r*3.4+.55)).add(new V3(0,r*1.4+.35,0));camTo([p.x,p.y,p.z],[c.x,c.y,c.z],1.1);
+  }
+  /* mục */
+  const BCFG={hero:{m:"studio",c:"hero",ex:0,demo:true},muc:{m:"site",c:"over"},y:{m:"site",c:"follow"},cau:{m:"studio",c:"build",ex:1},tb:{m:"studio",c:"dev",ex:0,ghost:true},
+    mp:{m:"site",c:"panel"},td:{m:"studio",c:"hero",ex:.35,spin:true},cp:{m:"studio",c:"cost",ex:.6},hq:{m:"site",c:"follow"},ng:{m:"studio",c:"hero",ex:0,spin:true}};
+  function setBeat(b){
+    S.b=b;const c=BCFG[b];S.mode=c.m;studio.visible=c.m==="studio";site.visible=c.m==="site";mark.visible=c.m==="site";xeShadow.visible=true;
+    if(c.m==="studio"){S.exT=c.ex;if(b!=="cau"){S.liT=0;}S.ghost=!!c.ghost;S.demo=!!c.demo;S.spin=!!c.spin;
+      if(b==="cau"){$("#ex").value=String(Math.round(S.exT*100));$("#ghost").setAttribute("aria-pressed",String(S.ghost));}
+      const sel=S.sel[b];if(sel&&sel.focus)focusSel(sel);else camTo(...CAMS[c.c]);$("#hud-st").textContent="";}
+    else{S.ex=S.exT=0;S.ghost=false;S.demo=false;S.spin=false;const v=c.c==="panel"?SIMUI.cam:c.c;siteCam(v);
+      if(st.cur)bi($("#hud-st"),st.cur.x[0],st.cur.x[1]);}
+    ctl.autoRotate=false;repaint();pickTxt("");
+  }
+  function sel(b,s){if(s)S.sel[b]=s;else delete S.sel[b];if(S.b===b){repaint();if(s&&s.focus)focusSel(s);else if(!s&&b==="tb")camTo(...CAMS.dev);}}
+  function pickTxt(t,z){if(!t){$("#pick").textContent="";return;}bi($("#pick"),t,z);}
+
+  /* danh sách cụm */
+  const gl=$("#grp-list");
+  Object.keys(GRP).filter(g=>GCNT[g]).forEach(g=>{const b=document.createElement("button");b.className="item";b.dataset.g=g;b.setAttribute("aria-pressed","false");
+    const l=document.createElement("span");l.append(mk("span","",GRP[g][0],GRP[g][1]));const sm=document.createElement("small");sm.textContent=g;l.append(sm);
+    b.append(l,mk("span","n",`${GCNT[g]} chi tiết`,`${GCNT[g]}个零件`));b.addEventListener("click",()=>selGrp(S.sel.cau&&S.sel.cau.g===g?null:g));gl.append(b);});
+  function selGrp(g){$$("#grp-list .item").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.g===g)));
+    sel("cau",g?{g,test:u=>u.g===g,dim:false,focus:false}:null);if(g)pickTxt(GRP[g][0]+" · "+GCNT[g]+" chi tiết",GRP[g][1]+" · "+GCNT[g]+"个零件");}
+  /* danh sách thiết bị */
+  const dl=$("#dev-list");
+  DEV.forEach((d,i)=>{const b=document.createElement("button");b.className="item";b.dataset.i=String(i);b.setAttribute("aria-pressed","false");
+    const l=document.createElement("span");l.append(mk("span","",d.t[0],d.t[1]),mk("small","",d.m[0],d.m[1]));
+    const n=items.filter(m=>d.re.test(m.userData.n)).length;b.append(l,mk("span","n",`${n} chi tiết`,`${n}个零件`));
+    b.addEventListener("click",()=>selDev(S.sel.tb&&S.sel.tb.i===i?-1:i));dl.append(b);});
+  function selDev(i){$$("#dev-list .item").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.i===i)));
+    sel("tb",i>=0?{i,test:u=>DEV[i].re.test(u.n),dim:false,focus:true}:null);if(i>=0)pickTxt(DEV[i].t[0]+": "+DEV[i].m[0],DEV[i].t[1]+"："+DEV[i].m[1]);}
+  /* điều khiển cấu tạo */
+  $("#ex").addEventListener("input",e=>{S.exT=+e.target.value/100;});
+  $("#lift").addEventListener("click",e=>{S.liT=S.liT>.5?0:1;e.currentTarget.setAttribute("aria-pressed",String(S.liT>.5));});
+  $("#ghost").addEventListener("click",e=>{S.ghost=!S.ghost;e.currentTarget.setAttribute("aria-pressed",String(S.ghost));repaint();});
+
+  /* bấm chọn trên mô hình */
+  const ray=new T.Raycaster(),mp=new T.Vector2();let down=null;
+  cv.addEventListener("pointerdown",e=>{down=[e.clientX,e.clientY];S.idle=performance.now();tw=null;});
+  cv.addEventListener("pointerup",e=>{if(!down)return;const d=Math.hypot(e.clientX-down[0],e.clientY-down[1]);down=null;if(d>6||S.mode!=="studio")return;
+    const r=cv.getBoundingClientRect();mp.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mp,cam);
+    const h=ray.intersectObjects(items,false).find(h=>h.object.material!==GHS);
+    if(!h){pickTxt("");return;}const u=h.object.userData;
+    if(S.b==="cau"){selGrp(S.sel.cau&&S.sel.cau.g===u.g?null:u.g);return;}
+    if(S.b==="tb"){const i=DEV.findIndex(d=>d.re.test(u.n));if(i>=0){selDev(i);return;}}
+    if(S.b==="cp"){const i=COST.findIndex(c=>c.re&&c.re.test(u.n));if(i>=0){setCost(i);}}
+    pickTxt(`${u.n} · ${GRP[u.g]?GRP[u.g][0]:u.g}`,`${u.n} · ${GRP[u.g]?GRP[u.g][1]:u.g}`);});
+  ctl.addEventListener("start",()=>{tw=null;S.idle=performance.now();ctl.autoRotate=false;});
+  cv.addEventListener("wheel",()=>{S.idle=performance.now();},{passive:true});
+
+  /* đặt dáng xe */
+  function pose(ex,li){
+    const ly=li*.1;
+    items.forEach(m=>{const u=m.userData,e=m.matrix.elements;m.matrix.copy(u.base);
+      e[12]+=u.ex.x*ex;e[13]+=u.ex.y*ex+(u.lift?ly:0);e[14]+=u.ex.z*ex;m.matrixWorldNeedsUpdate=true;});
+  }
+  function size(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();}
+  new ResizeObserver(size).observe(stage);size();
+  cam.position.set(1.3,.7,1.2);ctl.target.set(.06,.16,0);
+  const vv=new V3();
+  function project(o){const W=stage.clientWidth,H=stage.clientHeight;vv.copy(o.pos).project(cam);const off=vv.z>1||vv.x<-1.1||vv.x>1.1||vv.y<-1.1||vv.y>1.1;o.d.hidden=off;if(!off){o.d.style.left=((vv.x+1)/2*W)+"px";o.d.style.top=((1-vv.y)/2*H)+"px";}}
+  const tmp=new V3();
+  let last=performance.now(),t0=last;
+  function frame(now){
+    const dt=Math.min(.1,(now-last)/1000);last=now;
+    const idle=now-S.idle>25000;
+    if(S.mode==="studio"){
+      if(S.demo&&idle){const c=((now-t0)/1000)%18;let e=0,l=0;
+        if(c>=3&&c<5.5)e=ease((c-3)/2.5);else if(c>=5.5&&c<8)e=1;else if(c>=8&&c<10.5)e=1-ease((c-8)/2.5);
+        if(c>=11&&c<13.5)l=ease((c-11)/2.5);else if(c>=13.5&&c<15.5)l=1;else if(c>=15.5)l=1-ease((c-15.5)/2.5);
+        S.ex=e;S.li=l;}
+      else{const k=Math.min(1,dt/.25);S.ex+=(S.exT-S.ex)*k;
+        const step=.07*dt;S.li+=Math.max(-step,Math.min(step,S.liT-S.li));}   /* xi lanh 7 mm/s, hành trình 100 mm */
+      ctl.autoRotate=(S.demo||S.spin)&&idle&&!tw;ctl.autoRotateSpeed=.7;
+      xe.position.set(0,0,0);xe.rotation.y=0;pose(S.ex,S.li);
+      const lr=Math.round(S.li*1000);if(S.b==="cau"&&lr!==S.lr){S.lr=lr;const r=$("#lift-read");bi(r,`Mâm: ${fv(338.1+100*S.li,1)} mm so với sàn · kệ được nhấc ${fv(Math.max(0,100*S.li-22),0)} mm (khe 22 mm) · xi lanh 7 mm/s, cả hành trình 14,3 s`,
+        `托盘：离地${fz(338.1+100*S.li,1)} mm · 货架抬起${fz(Math.max(0,100*S.li-22),0)} mm（间隙22 mm）· 推杆7 mm/s，全行程14.3 s`);}
+    }else{
+      if(SIMUI.run)advance(st,dt*(S.b==="mp"?SIMUI.scale:8));
+      const a=st.agv;xe.position.set(a.p[0],0,a.p[1]);xe.rotation.y=-a.h;pose(0,a.lift);
+      st.racks.forEach((r,i)=>{const g=racks[i];if(!g)return;g.g.position.set(r.p[0],a.carry===i?Math.max(0,a.lift*.1-.022):0,r.p[1]);g.g.rotation.y=-r.yaw;g.th.visible=st.t>=r.ready;
+        g.lb.pos.set(r.p[0],1.15,r.p[1]);g.lb.d.classList.toggle("full",st.t>=r.ready);});
+      xeLB.pos.set(a.p[0],1.0,a.p[1]);if(racks[a.carry])racks[a.carry].lb.on=false;racks.forEach((r,i)=>{if(i!==a.carry)r.lb.on=true;});
+      const xt=a.carry>=0?"AGV + K"+(a.carry+1):"AGV";if(xt!==S.xt){S.xt=xt;xeLB.d.textContent=xt;}
+      if(st.done!==S.dn){S.dn=st.done;$("#f-done").textContent=fv(st.done);}
+      if(S.follow&&!tw){tmp.set(a.p[0],.3,a.p[1]);const off=cam.position.clone().sub(ctl.target);ctl.target.lerp(tmp,.12);cam.position.copy(ctl.target).add(off);}
+    }
+    if(tw){const k=Math.min(1,(now-tw.s)/tw.d),e=ease(k);cam.position.lerpVectors(tw.p0,tw.p1,e);ctl.target.lerpVectors(tw.t0,tw.t1,e);if(k>=1)tw=null;}
+    ctl.update();R.render(scene,cam);
+    /* nhãn */
+    const showG=S.mode==="studio"&&S.ex>.6&&(S.b==="cau"||S.b==="cp")&&stage.clientWidth>620;
+    const selG=S.b==="cau"&&S.sel.cau?S.sel.cau.g:null;
+    for(const g in gLB){const o=gLB[g],m=GA[g].m;o.on=S.mode==="studio"&&(showG||g===selG);
+      if(o.on){o.pos.copy(m.geometry.boundingSphere.center).applyMatrix4(m.matrix);o.pos.y+=.06;}
+      o.d.classList.toggle("acc",g===selG);}
+    const tbSel=S.b==="tb"&&S.sel.tb?S.sel.tb:null;selLB.on=!!tbSel;
+    if(tbSel){const bx=new T.Box3();items.forEach(m=>{if(tbSel.test(m.userData))bx.union(m.geometry.boundingBox.clone().applyMatrix4(m.matrix));});bx.getCenter(selLB.pos);selLB.pos.y=bx.max.y+.03;
+      if(selLB.i!==tbSel.i){bi(selLB.d,DEV[tbSel.i].t[0],DEV[tbSel.i].t[1]);selLB.i=tbSel.i;}}
+    xeLB.on=S.mode==="site";
+    const placed=[];
+    const acc=o=>o.d.classList.contains("acc")?1:0;
+    for(const o of LB.slice().sort((p,q)=>acc(q)-acc(p))){if(o.mode!==S.mode||!o.on){o.d.hidden=true;continue;}project(o);
+      if(o.d.hidden||o.d.classList.contains("sub"))continue;
+      const x=parseFloat(o.d.style.left),y=parseFloat(o.d.style.top),w=o.d.offsetWidth+6,h=o.d.offsetHeight+14;
+      const rc=[x-w/2,y-h,x+w/2,y];if(placed.some(q=>rc[0]<q[2]&&rc[2]>q[0]&&rc[1]<q[3]&&rc[3]>q[1])){o.d.hidden=true;continue;}placed.push(rc);}
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+  return{beat:setBeat,sel,resetSim:()=>{resetSim();if(S.mode==="site")setBeat(S.b);},siteCam};
+}
+boot();
+}
+</script>
+</body>
+</html>
