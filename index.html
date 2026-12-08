@@ -659,12 +659,14 @@ renderCost();
 /* ---------- hiệu quả ---------- */
 const IN=[
  ["dem","Số thùng cần chuyển mỗi ca (20 chuyền × 16 lần × 4 thùng)","每班需运送箱数（20条线×16次×4箱）",1280,"thùng","箱",1,"src"],
+ ["nxe","Số xe chạy trong 1 ca","每班运行车辆数",2,"xe","台",1,"src"],
+ ["ng","Số người giao trong 1 ca (hiện nay)","每班送货人数（现状）",2,"người","人",1,"gd"],
  ["L","Quãng khu phối liệu → chuyền (trung bình 20 chuyền)","配料区→产线距离（20条线平均）",Math.round(LAVG*10)/10,"m","m",0.1,"src"],
  ["vw","Tốc độ người đi (bằng tốc độ xe)","人员步行速度（与车速相同）",1.14,"m/s","m/s",0.01,"src"],
  ["bpt","Số thùng mỗi lượt người đi","人员每趟运箱数",2,"thùng","箱",1,"src"],
  ["wage","Chi phí 1 người / tháng (lương + bảo hiểm)","每人每月成本（工资＋保险）",9000000,"đ","越南盾",100000,"gd"],
  ["days","Ngày làm việc / tháng","每月工作天数",26,"ngày","天",1,"gd"],
- ["shift","Số ca 8 giờ / ngày (mỗi ca sạc 1 lần)","每天8小时班数（每班充电1次）",1,"ca","班",1,"gd"],
+ ["shift","Số ca 8 giờ / ngày (mỗi ca sạc 1 lần)","每天8小时班数（每班充电1次）",1,"ca","班",1,"src"],
  ["kwh","Điện sạc mỗi ca (24 V × 100 Ah, sạc đầy)","每班充电量（24 V×100 Ah，充满）",2.4,"kWh","kWh",0.1,"src"],
  ["pe","Giá điện","电价",3000,"đ/kWh","越南盾/kWh",100,"gd"],
  ["mt","Bảo trì mỗi năm, % vốn","每年维护费，占投资%",10,"%","%",1,"gd"]
@@ -678,21 +680,22 @@ const V={};
 let PB=null;
 function updCalc(){
   if(!X8)return;
-  const cap=X8,boxes=Math.min(V.dem,cap);
+  const cap=X8/P.m*V.nxe,boxes=Math.min(V.dem,cap);   /* số xe khác mô phỏng: suy tỉ lệ thuận từ X8 của P.m xe */
   const w=$("#cap-warn");
-  if(V.dem>cap){w.hidden=false;bi(w,`⚠ Cần ${fv(V.dem)} thùng/ca nhưng ${P.m} xe giao tối đa ${fv(cap)} thùng/8 giờ (mô phỏng). Ô tính chỉ tính ${fv(cap)} thùng.`,`⚠ 每班需要${fz(V.dem)}箱，但${P.m}台车每8小时最多送${fz(cap)}箱（仿真）。计算只按${fz(cap)}箱。`);}else w.hidden=true;
+  if(V.dem>cap){w.hidden=false;bi(w,`⚠ Cần ${fv(V.dem)} thùng/ca nhưng ${fv(V.nxe)} xe giao tối đa ${fv(cap)} thùng/8 giờ (mô phỏng${V.nxe!==P.m?`, suy tỉ lệ từ ${P.m} xe — CHƯA XÁC MINH`:""}). Ô tính chỉ tính ${fv(cap)} thùng.`,`⚠ 每班需要${fz(V.dem)}箱，但${fz(V.nxe)}台车每8小时最多送${fz(cap)}箱（仿真${V.nxe!==P.m?`，按${P.m}台车比例推算——未核实`:""}）。计算只按${fz(cap)}箱。`);}else w.hidden=true;
   const tBox=V.vw>0&&V.bpt>0?2*V.L/V.vw/V.bpt:0;
   const hrs=boxes*tBox/3600;
-  const save=hrs*V.shift*V.wage/8;
-  const elec=V.kwh*V.shift*V.days*V.pe*P.m;
-  const inv=TOTAL*P.m;
+  const ngBot=V.dem>0?V.ng*boxes/V.dem:0;   /* người được bớt = số người giao × phần thùng xe nhận */
+  const save=ngBot*V.shift*V.wage;
+  const elec=V.kwh*V.shift*V.days*V.pe*V.nxe;
+  const inv=TOTAL*V.nxe;
   const maint=inv*V.mt/100/12;
   const net=save-elec-maint;
   const pay=net>0?inv/net:Infinity;
   PB={inv,net,pay};
   const out=$("#calc-out");out.textContent="";
   const tile=(vi,zh,lv,lz,acc)=>{const t=document.createElement("div");t.className="tile"+(acc?" acc":"");t.append(mk("b","",vi,zh),mk("small","",lv,lz));out.append(t);};
-  tile(`${fv(hrs,1)} giờ`,`${fz(hrs,1)}小时`,`Giờ đi lại người được bớt mỗi ca (≈ ${fv(hrs/8,2)} người)`,`每班节省的人员往返时间（≈${fz(hrs/8,2)}人）`);
+  tile(`${fv(hrs,1)} giờ`,`${fz(hrs,1)}小时`,`Giờ đi lại người được bớt mỗi ca (≈ ${fv(ngBot,2)} / ${fv(V.ng)} người)`,`每班节省的人员往返时间（≈${fz(ngBot,2)}/${fz(V.ng)}人）`);
   tile(fv(save/1e6,2)+" tr đ",fz(save/1e4,0)+"万越南盾",`Tiền công tiết kiệm / tháng`,`每月节省人工费`);
   tile(fv((elec+maint)/1e6,2)+" tr đ",fz((elec+maint)/1e4,0)+"万越南盾",`Điện ${fv(elec/1e3,0)} nghìn + bảo trì ${fv(maint/1e3,0)} nghìn / tháng`,`电费${fz(elec/1e4,1)}万＋维护${fz(maint/1e4,1)}万/月`);
   tile(fv(net/1e6,2)+" tr đ",fz(net/1e4,0)+"万越南盾",`Lợi ích ròng / tháng`,`每月净收益`);
